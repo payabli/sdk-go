@@ -147,7 +147,7 @@ type ExportBatchDetailsRequest struct {
 	// **Accepted field names:**
 	//
 	//   - `settlementDate` (gt, ge, lt, le, eq, ne)
-	//   - `depositDate` (gt, ge, lt, le, eq, ne)
+	//   - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	//   - `transId`  (ne, eq, ct, nct)
 	//   - `gatewayTransId`  (ne, eq, ct, nct)
 	//   - `method`   (in, nin, eq, ne)
@@ -264,7 +264,7 @@ type ExportBatchDetailsOrgRequest struct {
 	// **Accepted field names:**
 	//
 	//   - `settlementDate` (gt, ge, lt, le, eq, ne)
-	//   - `depositDate` (gt, ge, lt, le, eq, ne)
+	//   - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	//   - `transId`  (ne, eq, ct, nct)
 	//   - `gatewayTransId`  (ne, eq, ct, nct)
 	//   - `method`   (in, nin, eq, ne)

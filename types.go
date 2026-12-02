@@ -7573,6 +7573,110 @@ type Device = string
 // cancellation on the device).
 type DeviceEntryMode = *string
 
+// How the order is paid for. Defaults to `PayNow`.
+//
+//   - `PayNow`: The buyer pays by card. After you place the order, collect the
+//     card with the embedded component and pay the order with
+//     `POST /DeviceOrder/{orderNumber}/pay`.
+//
+// Use `paymentOptions` in the catalog response to see which options are
+// available.
+type DeviceOrderPaymentOption string
+
+const (
+	DeviceOrderPaymentOptionPayNow DeviceOrderPaymentOption = "PayNow"
+)
+
+func NewDeviceOrderPaymentOptionFromString(s string) (DeviceOrderPaymentOption, error) {
+	switch s {
+	case "PayNow":
+		return DeviceOrderPaymentOptionPayNow, nil
+	}
+	var t DeviceOrderPaymentOption
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (d DeviceOrderPaymentOption) Ptr() *DeviceOrderPaymentOption {
+	return &d
+}
+
+// Where the order's payment stands.
+//
+// - `Pending`: The `PayNow` order isn't paid yet.
+// - `Paid`: The order was charged.
+// - `Voided`: The paid order was canceled before the payment settled.
+// - `Refunded`: The paid order was canceled after the payment settled.
+type DeviceOrderPaymentStatus string
+
+const (
+	DeviceOrderPaymentStatusPending  DeviceOrderPaymentStatus = "Pending"
+	DeviceOrderPaymentStatusPaid     DeviceOrderPaymentStatus = "Paid"
+	DeviceOrderPaymentStatusVoided   DeviceOrderPaymentStatus = "Voided"
+	DeviceOrderPaymentStatusRefunded DeviceOrderPaymentStatus = "Refunded"
+)
+
+func NewDeviceOrderPaymentStatusFromString(s string) (DeviceOrderPaymentStatus, error) {
+	switch s {
+	case "Pending":
+		return DeviceOrderPaymentStatusPending, nil
+	case "Paid":
+		return DeviceOrderPaymentStatusPaid, nil
+	case "Voided":
+		return DeviceOrderPaymentStatusVoided, nil
+	case "Refunded":
+		return DeviceOrderPaymentStatusRefunded, nil
+	}
+	var t DeviceOrderPaymentStatus
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (d DeviceOrderPaymentStatus) Ptr() *DeviceOrderPaymentStatus {
+	return &d
+}
+
+// The order's status.
+//
+//   - `Placed`: The order was placed. A `PayNow` order stays `Placed` until
+//     it's paid.
+//   - `Paid`: The `PayNow` order was paid.
+//   - `Initiated`: Payabli started fulfilling the order.
+//   - `Dispatched`: Payabli shipped the order.
+//   - `Delivered`: The order was delivered.
+//   - `Canceled`: The order was canceled. This status is final.
+type DeviceOrderStatus string
+
+const (
+	DeviceOrderStatusPlaced     DeviceOrderStatus = "Placed"
+	DeviceOrderStatusPaid       DeviceOrderStatus = "Paid"
+	DeviceOrderStatusInitiated  DeviceOrderStatus = "Initiated"
+	DeviceOrderStatusDispatched DeviceOrderStatus = "Dispatched"
+	DeviceOrderStatusDelivered  DeviceOrderStatus = "Delivered"
+	DeviceOrderStatusCanceled   DeviceOrderStatus = "Canceled"
+)
+
+func NewDeviceOrderStatusFromString(s string) (DeviceOrderStatus, error) {
+	switch s {
+	case "Placed":
+		return DeviceOrderStatusPlaced, nil
+	case "Paid":
+		return DeviceOrderStatusPaid, nil
+	case "Initiated":
+		return DeviceOrderStatusInitiated, nil
+	case "Dispatched":
+		return DeviceOrderStatusDispatched, nil
+	case "Delivered":
+		return DeviceOrderStatusDelivered, nil
+	case "Canceled":
+		return DeviceOrderStatusCanceled, nil
+	}
+	var t DeviceOrderStatus
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (d DeviceOrderStatus) Ptr() *DeviceOrderStatus {
+	return &d
+}
+
 // Discount applied to the invoice.
 type Discount = float64
 

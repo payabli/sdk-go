@@ -76,3 +76,142 @@ func (c *Client) Challenge(
 	}
 	return response.Body, nil
 }
+
+// Deactivates or activates a semi-integrated or standalone device that
+// Payabli manages, such as an AXIUM device. Set `deviceStatus` to `0` to
+// deactivate the device, or to `1` to activate it again.
+//
+// A deactivated device keeps its registration and history, but it refuses
+// new sales and authorizations with error `E7070`. You can deactivate a
+// device that's `Active` or `Pending`, and activate a device that's
+// `Inactive`. Any other change returns `409`.
+//
+// To remove a device from its paypoint for good, unregister it instead.
+// See [Manage AXIUM devices](/guides/pay-in-developer-devices-axium-manage).
+//
+// Requires one of the `device_operation`, `device_update`, or
+// `pos_create` permissions.
+//
+// Example:
+//
+//	request := &payabli.DeviceStatusRequest{
+//	    DeviceStatus: 0,
+//	}
+//	client.Device.UpdateStatus(
+//	    context.TODO(),
+//	    "8cfec329267",
+//	    "499585-389fj484-3jcj8hj3",
+//	    request,
+//	)
+func (c *Client) UpdateStatus(
+	ctx context.Context,
+	// The paypoint's entrypoint identifier. [Learn more](/developers/api-reference/api-overview#entrypoint-vs-entry)
+	entry string,
+	// The device's ID.
+	deviceId string,
+	request *payabli.DeviceStatusRequest,
+	opts ...option.RequestOption,
+) (*payabli.DeviceLifecycleResponse, error) {
+	response, err := c.WithRawResponse.UpdateStatus(
+		ctx,
+		entry,
+		deviceId,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Starts unregistering a semi-integrated or standalone device that
+// Payabli manages, such as an AXIUM device. You can unregister a device
+// that's `Active` or `Inactive`.
+//
+// Payabli sends the unregister command to the device and moves it to
+// `Unregistering` (`4`). The device can't take payments from this point.
+// When the device next connects and confirms, it moves to `Unregistered`
+// (`5`). If the device will never connect again, for example because it's
+// lost, use
+// [Force unregister a device](/developers/api-reference/device/force-unregister-device)
+// to move it to `Unregistered`.
+//
+// You can't undo an unregistration. To use the device again, register it
+// with a new activation code. Payabli adds it as a new device with a new
+// `deviceId`.
+//
+// Sending this request for a device that's already `Unregistering` or
+// `Unregistered` changes nothing and returns `200` with the device's
+// current status.
+//
+// Requires one of the `device_delete` or `pos_delete` permissions.
+//
+// Example:
+//
+//	client.Device.Unregister(
+//	    context.TODO(),
+//	    "8cfec329267",
+//	    "499585-389fj484-3jcj8hj3",
+//	)
+func (c *Client) Unregister(
+	ctx context.Context,
+	// The paypoint's entrypoint identifier. [Learn more](/developers/api-reference/api-overview#entrypoint-vs-entry)
+	entry string,
+	// The device's ID.
+	deviceId string,
+	opts ...option.RequestOption,
+) (*payabli.DeviceLifecycleResponse, error) {
+	response, err := c.WithRawResponse.Unregister(
+		ctx,
+		entry,
+		deviceId,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Finishes unregistering a device that's stuck in `Unregistering` (`4`)
+// without waiting for the device to confirm. Use it only for a device you
+// no longer have, for example because it's lost. The device moves to
+// `Unregistered` (`5`), and its credentials are revoked right away. The
+// device can't be activated again, the same as after a normal
+// unregistration. To use it again, register it with a new activation
+// code. If you still have the device, keep it connected so it can confirm
+// the unregistration instead.
+//
+// Start the unregistration with
+// [Unregister a device](/developers/api-reference/device/unregister-device)
+// first. A device in any other status returns `409`.
+//
+// Requires one of the `device_delete` or `pos_delete` permissions.
+//
+// Example:
+//
+//	client.Device.ForceUnregister(
+//	    context.TODO(),
+//	    "8cfec329267",
+//	    "499585-389fj484-3jcj8hj3",
+//	)
+func (c *Client) ForceUnregister(
+	ctx context.Context,
+	// The paypoint's entrypoint identifier. [Learn more](/developers/api-reference/api-overview#entrypoint-vs-entry)
+	entry string,
+	// The device's ID.
+	deviceId string,
+	opts ...option.RequestOption,
+) (*payabli.DeviceLifecycleResponse, error) {
+	response, err := c.WithRawResponse.ForceUnregister(
+		ctx,
+		entry,
+		deviceId,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}

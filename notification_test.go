@@ -3911,6 +3911,27 @@ func TestEnumNotificationStandardRequestContentEventType(t *testing.T) {
 		assert.Equal(t, NotificationStandardRequestContentEventType("nocreceived"), val, "enum value should match expected wire value")
 	})
 
+	t.Run("NewFromString_deviceorderplaced", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewNotificationStandardRequestContentEventTypeFromString("deviceorderplaced")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, NotificationStandardRequestContentEventType("deviceorderplaced"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_deviceorderpaid", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewNotificationStandardRequestContentEventTypeFromString("deviceorderpaid")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, NotificationStandardRequestContentEventType("deviceorderpaid"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_deviceorderstatuschanged", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewNotificationStandardRequestContentEventTypeFromString("deviceorderstatuschanged")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, NotificationStandardRequestContentEventType("deviceorderstatuschanged"), val, "enum value should match expected wire value")
+	})
+
 	t.Run("NewFromString_payout_transaction_voidedcancelled", func(t *testing.T) {
 		t.Parallel()
 		val, err := NewNotificationStandardRequestContentEventTypeFromString("payout_transaction_voidedcancelled")

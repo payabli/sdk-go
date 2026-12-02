@@ -88285,6 +88285,128 @@ func TestEnumCreateBusinessRequestOperatingSeasonsItem(t *testing.T) {
 	})
 }
 
+func TestEnumDeviceOrderPaymentOption(t *testing.T) {
+	t.Run("NewFromString_PayNow", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderPaymentOptionFromString("PayNow")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderPaymentOption("PayNow"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Invalid", func(t *testing.T) {
+		_, err := NewDeviceOrderPaymentOptionFromString("invalid_value_that_does_not_exist")
+		assert.Error(t, err)
+	})
+
+	t.Run("Ptr", func(t *testing.T) {
+		val, err := NewDeviceOrderPaymentOptionFromString("PayNow")
+		assert.NoError(t, err)
+		ptr := val.Ptr()
+		assert.NotNil(t, ptr)
+		assert.Equal(t, val, *ptr)
+	})
+}
+
+func TestEnumDeviceOrderPaymentStatus(t *testing.T) {
+	t.Run("NewFromString_Pending", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderPaymentStatusFromString("Pending")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderPaymentStatus("Pending"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Paid", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderPaymentStatusFromString("Paid")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderPaymentStatus("Paid"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Voided", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderPaymentStatusFromString("Voided")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderPaymentStatus("Voided"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Refunded", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderPaymentStatusFromString("Refunded")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderPaymentStatus("Refunded"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Invalid", func(t *testing.T) {
+		_, err := NewDeviceOrderPaymentStatusFromString("invalid_value_that_does_not_exist")
+		assert.Error(t, err)
+	})
+
+	t.Run("Ptr", func(t *testing.T) {
+		val, err := NewDeviceOrderPaymentStatusFromString("Pending")
+		assert.NoError(t, err)
+		ptr := val.Ptr()
+		assert.NotNil(t, ptr)
+		assert.Equal(t, val, *ptr)
+	})
+}
+
+func TestEnumDeviceOrderStatus(t *testing.T) {
+	t.Run("NewFromString_Placed", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Placed")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Placed"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Paid", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Paid")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Paid"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Initiated", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Initiated")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Initiated"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Dispatched", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Dispatched")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Dispatched"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Delivered", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Delivered")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Delivered"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Canceled", func(t *testing.T) {
+		t.Parallel()
+		val, err := NewDeviceOrderStatusFromString("Canceled")
+		assert.NoError(t, err, "valid enum value should not return error")
+		assert.Equal(t, DeviceOrderStatus("Canceled"), val, "enum value should match expected wire value")
+	})
+
+	t.Run("NewFromString_Invalid", func(t *testing.T) {
+		_, err := NewDeviceOrderStatusFromString("invalid_value_that_does_not_exist")
+		assert.Error(t, err)
+	})
+
+	t.Run("Ptr", func(t *testing.T) {
+		val, err := NewDeviceOrderStatusFromString("Placed")
+		assert.NoError(t, err)
+		ptr := val.Ptr()
+		assert.NotNil(t, ptr)
+		assert.Equal(t, val, *ptr)
+	})
+}
+
 func TestEnumExportFormat(t *testing.T) {
 	t.Run("NewFromString_csv", func(t *testing.T) {
 		t.Parallel()

@@ -10,6 +10,56 @@ import (
 	time "time"
 )
 
+var (
+	deviceStatusRequestFieldDeviceStatus = big.NewInt(1 << 0)
+)
+
+type DeviceStatusRequest struct {
+	// The status to move the device to:
+	//
+	// - `0`: Inactive. Deactivates the device.
+	// - `1`: Active. Activates a deactivated device.
+	DeviceStatus int `json:"deviceStatus" url:"-"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+}
+
+func (d *DeviceStatusRequest) require(field *big.Int) {
+	if d.explicitFields == nil {
+		d.explicitFields = big.NewInt(0)
+	}
+	d.explicitFields.Or(d.explicitFields, field)
+}
+
+// SetDeviceStatus sets the DeviceStatus field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceStatusRequest) SetDeviceStatus(deviceStatus int) {
+	d.DeviceStatus = deviceStatus
+	d.require(deviceStatusRequestFieldDeviceStatus)
+}
+
+func (d *DeviceStatusRequest) UnmarshalJSON(data []byte) error {
+	type unmarshaler DeviceStatusRequest
+	var body unmarshaler
+	if err := json.Unmarshal(data, &body); err != nil {
+		return err
+	}
+	*d = DeviceStatusRequest(body)
+	return nil
+}
+
+func (d *DeviceStatusRequest) MarshalJSON() ([]byte, error) {
+	type embed DeviceStatusRequest
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*d),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, d.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
 // The issued activation code and the time it expires.
 var (
 	deviceChallengeDataFieldCode      = big.NewInt(1 << 0)
@@ -276,6 +326,316 @@ func (d *DeviceChallengeResponse) MarshalJSON() ([]byte, error) {
 }
 
 func (d *DeviceChallengeResponse) String() string {
+	if d == nil {
+		return "<nil>"
+	}
+	if len(d.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(d.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(d); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", d)
+}
+
+// The device and its status after the request.
+var (
+	deviceLifecycleDataFieldDeviceId      = big.NewInt(1 << 0)
+	deviceLifecycleDataFieldDeviceStatus  = big.NewInt(1 << 1)
+	deviceLifecycleDataFieldCorrelationId = big.NewInt(1 << 2)
+	deviceLifecycleDataFieldMessage       = big.NewInt(1 << 3)
+)
+
+type DeviceLifecycleData struct {
+	// The device's ID.
+	DeviceId string `json:"deviceId" url:"deviceId"`
+	// The device's lifecycle status after the request:
+	//
+	// - `0`: Inactive
+	// - `1`: Active
+	// - `4`: Unregistering
+	// - `5`: Unregistered
+	DeviceStatus int `json:"deviceStatus" url:"deviceStatus"`
+	// The ID of the command Payabli sent to the device. Returned only when
+	// the request sends a command to the device, such as when you start an
+	// unregistration. Otherwise `null`.
+	CorrelationId *string `json:"correlationId,omitempty" url:"correlationId,omitempty"`
+	// A short description of what happened, such as `Device deactivated`.
+	Message string `json:"message" url:"message"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (d *DeviceLifecycleData) GetDeviceId() string {
+	if d == nil {
+		return ""
+	}
+	return d.DeviceId
+}
+
+func (d *DeviceLifecycleData) GetDeviceStatus() int {
+	if d == nil {
+		return 0
+	}
+	return d.DeviceStatus
+}
+
+func (d *DeviceLifecycleData) GetCorrelationId() *string {
+	if d == nil {
+		return nil
+	}
+	return d.CorrelationId
+}
+
+func (d *DeviceLifecycleData) GetMessage() string {
+	if d == nil {
+		return ""
+	}
+	return d.Message
+}
+
+func (d *DeviceLifecycleData) GetExtraProperties() map[string]interface{} {
+	if d == nil {
+		return nil
+	}
+	return d.extraProperties
+}
+
+func (d *DeviceLifecycleData) require(field *big.Int) {
+	if d.explicitFields == nil {
+		d.explicitFields = big.NewInt(0)
+	}
+	d.explicitFields.Or(d.explicitFields, field)
+}
+
+// SetDeviceId sets the DeviceId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleData) SetDeviceId(deviceId string) {
+	d.DeviceId = deviceId
+	d.require(deviceLifecycleDataFieldDeviceId)
+}
+
+// SetDeviceStatus sets the DeviceStatus field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleData) SetDeviceStatus(deviceStatus int) {
+	d.DeviceStatus = deviceStatus
+	d.require(deviceLifecycleDataFieldDeviceStatus)
+}
+
+// SetCorrelationId sets the CorrelationId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleData) SetCorrelationId(correlationId *string) {
+	d.CorrelationId = correlationId
+	d.require(deviceLifecycleDataFieldCorrelationId)
+}
+
+// SetMessage sets the Message field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleData) SetMessage(message string) {
+	d.Message = message
+	d.require(deviceLifecycleDataFieldMessage)
+}
+
+func (d *DeviceLifecycleData) UnmarshalJSON(data []byte) error {
+	type unmarshaler DeviceLifecycleData
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*d = DeviceLifecycleData(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *d)
+	if err != nil {
+		return err
+	}
+	d.extraProperties = extraProperties
+	d.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (d *DeviceLifecycleData) MarshalJSON() ([]byte, error) {
+	type embed DeviceLifecycleData
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*d),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, d.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (d *DeviceLifecycleData) String() string {
+	if d == nil {
+		return "<nil>"
+	}
+	if len(d.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(d.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(d); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", d)
+}
+
+// Response to a device lifecycle request. On success, `responseData` contains
+// the updated device status.
+var (
+	deviceLifecycleResponseFieldResponseCode   = big.NewInt(1 << 0)
+	deviceLifecycleResponseFieldPageIdentifier = big.NewInt(1 << 1)
+	deviceLifecycleResponseFieldRoomId         = big.NewInt(1 << 2)
+	deviceLifecycleResponseFieldIsSuccess      = big.NewInt(1 << 3)
+	deviceLifecycleResponseFieldResponseText   = big.NewInt(1 << 4)
+	deviceLifecycleResponseFieldResponseData   = big.NewInt(1 << 5)
+)
+
+type DeviceLifecycleResponse struct {
+	ResponseCode   *Responsecode        `json:"responseCode,omitempty" url:"responseCode,omitempty"`
+	PageIdentifier *PageIdentifier      `json:"pageIdentifier,omitempty" url:"pageIdentifier,omitempty"`
+	RoomId         *RoomIdNotInUse      `json:"roomId,omitempty" url:"roomId,omitempty"`
+	IsSuccess      *IsSuccess           `json:"isSuccess,omitempty" url:"isSuccess,omitempty"`
+	ResponseText   ResponseText         `json:"responseText" url:"responseText"`
+	ResponseData   *DeviceLifecycleData `json:"responseData" url:"responseData"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (d *DeviceLifecycleResponse) GetResponseCode() *Responsecode {
+	if d == nil {
+		return nil
+	}
+	return d.ResponseCode
+}
+
+func (d *DeviceLifecycleResponse) GetPageIdentifier() *PageIdentifier {
+	if d == nil {
+		return nil
+	}
+	return d.PageIdentifier
+}
+
+func (d *DeviceLifecycleResponse) GetRoomId() *RoomIdNotInUse {
+	if d == nil {
+		return nil
+	}
+	return d.RoomId
+}
+
+func (d *DeviceLifecycleResponse) GetIsSuccess() *IsSuccess {
+	if d == nil {
+		return nil
+	}
+	return d.IsSuccess
+}
+
+func (d *DeviceLifecycleResponse) GetResponseText() ResponseText {
+	if d == nil {
+		return ""
+	}
+	return d.ResponseText
+}
+
+func (d *DeviceLifecycleResponse) GetResponseData() *DeviceLifecycleData {
+	if d == nil {
+		return nil
+	}
+	return d.ResponseData
+}
+
+func (d *DeviceLifecycleResponse) GetExtraProperties() map[string]interface{} {
+	if d == nil {
+		return nil
+	}
+	return d.extraProperties
+}
+
+func (d *DeviceLifecycleResponse) require(field *big.Int) {
+	if d.explicitFields == nil {
+		d.explicitFields = big.NewInt(0)
+	}
+	d.explicitFields.Or(d.explicitFields, field)
+}
+
+// SetResponseCode sets the ResponseCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetResponseCode(responseCode *Responsecode) {
+	d.ResponseCode = responseCode
+	d.require(deviceLifecycleResponseFieldResponseCode)
+}
+
+// SetPageIdentifier sets the PageIdentifier field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetPageIdentifier(pageIdentifier *PageIdentifier) {
+	d.PageIdentifier = pageIdentifier
+	d.require(deviceLifecycleResponseFieldPageIdentifier)
+}
+
+// SetRoomId sets the RoomId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetRoomId(roomId *RoomIdNotInUse) {
+	d.RoomId = roomId
+	d.require(deviceLifecycleResponseFieldRoomId)
+}
+
+// SetIsSuccess sets the IsSuccess field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetIsSuccess(isSuccess *IsSuccess) {
+	d.IsSuccess = isSuccess
+	d.require(deviceLifecycleResponseFieldIsSuccess)
+}
+
+// SetResponseText sets the ResponseText field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetResponseText(responseText ResponseText) {
+	d.ResponseText = responseText
+	d.require(deviceLifecycleResponseFieldResponseText)
+}
+
+// SetResponseData sets the ResponseData field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceLifecycleResponse) SetResponseData(responseData *DeviceLifecycleData) {
+	d.ResponseData = responseData
+	d.require(deviceLifecycleResponseFieldResponseData)
+}
+
+func (d *DeviceLifecycleResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler DeviceLifecycleResponse
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*d = DeviceLifecycleResponse(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *d)
+	if err != nil {
+		return err
+	}
+	d.extraProperties = extraProperties
+	d.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (d *DeviceLifecycleResponse) MarshalJSON() ([]byte, error) {
+	type embed DeviceLifecycleResponse
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*d),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, d.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (d *DeviceLifecycleResponse) String() string {
 	if d == nil {
 		return "<nil>"
 	}

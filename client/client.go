@@ -21,6 +21,7 @@ import (
 	core "github.com/payabli/sdk-go/core"
 	customer "github.com/payabli/sdk-go/customer"
 	device "github.com/payabli/sdk-go/device"
+	deviceorder "github.com/payabli/sdk-go/deviceorder"
 	export "github.com/payabli/sdk-go/export"
 	funding "github.com/payabli/sdk-go/funding"
 	ghostcard "github.com/payabli/sdk-go/ghostcard"
@@ -76,6 +77,7 @@ type Client struct {
 	Notificationlogs    *notificationlogs.Client
 	Device              *device.Client
 	Taptopay            *taptopay.Client
+	DeviceOrder         *deviceorder.Client
 	Cloud               *cloud.Client
 	LineItem            *lineitem.Client
 	Businesses          *businesses.Client
@@ -163,6 +165,7 @@ func NewClient(opts ...option.RequestOption) *Client {
 		Notificationlogs:    notificationlogs.NewClient(options),
 		Device:              device.NewClient(options),
 		Taptopay:            taptopay.NewClient(options),
+		DeviceOrder:         deviceorder.NewClient(options),
 		Cloud:               cloud.NewClient(options),
 		LineItem:            lineitem.NewClient(options),
 		Businesses:          businesses.NewClient(options),

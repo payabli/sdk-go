@@ -55,9 +55,7 @@ func (c *ConflictError) Unwrap() error {
 	return c.APIError
 }
 
-// Forbidden. Returned when the token isn't authorized for `entry`,
-// or when the device isn't in a state that allows activation (for
-// example, it's already active).
+// The token is missing the `invoices_update` permission. The response body is empty.
 type ForbiddenError struct {
 	*core.APIError
 	Body any
@@ -105,7 +103,7 @@ func (i *InternalServerError) Unwrap() error {
 	return i.APIError
 }
 
-// Returned when `deviceId` doesn't match a registered device on `entry`.
+// The requested resource wasn't found.
 type NotFoundError struct {
 	*core.APIError
 	Body any
@@ -132,11 +130,11 @@ func (n *NotFoundError) Unwrap() error {
 // Auth or sale decline error for v2 Money In endpoints (HTTP 402). Returned when an authorization or sale operation is declined for a transaction. Uses unified response codes starting with 'D'. See the [Pay In unified response codes reference](/guides/pay-in-unified-response-codes-reference) for the complete list of codes.
 type PaymentRequiredError struct {
 	*core.APIError
-	Body *V2DeclinedTransactionResponseWrapper
+	Body any
 }
 
 func (p *PaymentRequiredError) UnmarshalJSON(data []byte) error {
-	var body *V2DeclinedTransactionResponseWrapper
+	var body any
 	if err := json.Unmarshal(data, &body); err != nil {
 		return err
 	}
@@ -177,7 +175,8 @@ func (s *ServiceUnavailableError) Unwrap() error {
 	return s.APIError
 }
 
-// Too many requests. The calling system is rate limited.
+// The invoice has already been sent 5 times in the last 24 hours. Try
+// again after the 24-hour window ends.
 type TooManyRequestsError struct {
 	*core.APIError
 	Body *PayabliErrorBody

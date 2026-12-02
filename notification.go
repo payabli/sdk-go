@@ -1223,6 +1223,9 @@ const (
 	NotificationStandardRequestContentEventTypeSubscriptioncompleted                   NotificationStandardRequestContentEventType = "subscriptioncompleted"
 	NotificationStandardRequestContentEventTypeSavedmethodupdated                      NotificationStandardRequestContentEventType = "savedmethodupdated"
 	NotificationStandardRequestContentEventTypeNocreceived                             NotificationStandardRequestContentEventType = "nocreceived"
+	NotificationStandardRequestContentEventTypeDeviceorderplaced                       NotificationStandardRequestContentEventType = "deviceorderplaced"
+	NotificationStandardRequestContentEventTypeDeviceorderpaid                         NotificationStandardRequestContentEventType = "deviceorderpaid"
+	NotificationStandardRequestContentEventTypeDeviceorderstatuschanged                NotificationStandardRequestContentEventType = "deviceorderstatuschanged"
 	NotificationStandardRequestContentEventTypePayoutTransactionVoidedcancelled        NotificationStandardRequestContentEventType = "payout_transaction_voidedcancelled"
 	NotificationStandardRequestContentEventTypePayoutTransactionProcessing             NotificationStandardRequestContentEventType = "payout_transaction_processing"
 	NotificationStandardRequestContentEventTypePayoutTransactionProcessed              NotificationStandardRequestContentEventType = "payout_transaction_processed"
@@ -1373,6 +1376,12 @@ func NewNotificationStandardRequestContentEventTypeFromString(s string) (Notific
 		return NotificationStandardRequestContentEventTypeSavedmethodupdated, nil
 	case "nocreceived":
 		return NotificationStandardRequestContentEventTypeNocreceived, nil
+	case "deviceorderplaced":
+		return NotificationStandardRequestContentEventTypeDeviceorderplaced, nil
+	case "deviceorderpaid":
+		return NotificationStandardRequestContentEventTypeDeviceorderpaid, nil
+	case "deviceorderstatuschanged":
+		return NotificationStandardRequestContentEventTypeDeviceorderstatuschanged, nil
 	case "payout_transaction_voidedcancelled":
 		return NotificationStandardRequestContentEventTypePayoutTransactionVoidedcancelled, nil
 	case "payout_transaction_processing":

@@ -432,7 +432,7 @@ func (c *Client) ListCustomersOrg(
 	return response.Body, nil
 }
 
-// Returns a list of cloud and AXIUM devices for a single paypoint. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response.
+// Returns a list of cloud and AXIUM devices for a single paypoint. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response. This endpoint requires the `pos_read` permission.
 //
 // Example:
 //
@@ -444,7 +444,7 @@ func (c *Client) ListCustomersOrg(
 //	        20,
 //	    ),
 //	    SortBy: payabli.String(
-//	        "desc(createdAt)",
+//	        "desc(createdDate)",
 //	    ),
 //	}
 //	client.Query.ListDevices(
@@ -471,7 +471,7 @@ func (c *Client) ListDevices(
 	return response.Body, nil
 }
 
-// Returns a list of cloud and AXIUM devices for a single organization. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response.
+// Returns a list of cloud and AXIUM devices for a single organization. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response. This endpoint requires the `pos_read` permission.
 //
 // Example:
 //
@@ -483,7 +483,7 @@ func (c *Client) ListDevices(
 //	        20,
 //	    ),
 //	    SortBy: payabli.String(
-//	        "desc(createdAt)",
+//	        "desc(createdDate)",
 //	    ),
 //	}
 //	client.Query.ListDevicesOrg(
@@ -499,6 +499,76 @@ func (c *Client) ListDevicesOrg(
 	opts ...option.RequestOption,
 ) (*payabli.QueryDeviceResponse, error) {
 	response, err := c.WithRawResponse.ListDevicesOrg(
+		ctx,
+		orgId,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Returns a list of device orders for a single paypoint. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response.
+//
+// This endpoint requires the `deviceorder_read` permission.
+//
+// Example:
+//
+//	request := &payabli.ListDeviceOrdersRequest{
+//	    LimitRecord: payabli.Int(
+//	        5,
+//	    ),
+//	}
+//	client.Query.ListDeviceOrders(
+//	    context.TODO(),
+//	    "8cfec329267",
+//	    request,
+//	)
+func (c *Client) ListDeviceOrders(
+	ctx context.Context,
+	// The entity's entrypoint identifier. [Learn more](/developers/api-reference/api-overview#entrypoint-vs-entry)
+	entry payabli.Entry,
+	request *payabli.ListDeviceOrdersRequest,
+	opts ...option.RequestOption,
+) (*payabli.QueryDeviceOrderResponse, error) {
+	response, err := c.WithRawResponse.ListDeviceOrders(
+		ctx,
+		entry,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Returns a list of device orders for a single organization. Use filters to limit results. Include the `exportFormat` query parameter to return the results as a file instead of a JSON response.
+//
+// This endpoint requires the `deviceorder_read` permission.
+//
+// Example:
+//
+//	request := &payabli.ListDeviceOrdersOrgRequest{
+//	    LimitRecord: payabli.Int(
+//	        5,
+//	    ),
+//	}
+//	client.Query.ListDeviceOrdersOrg(
+//	    context.TODO(),
+//	    900123,
+//	    request,
+//	)
+func (c *Client) ListDeviceOrdersOrg(
+	ctx context.Context,
+	// The numeric identifier for organization, assigned by Payabli.
+	orgId int,
+	request *payabli.ListDeviceOrdersOrgRequest,
+	opts ...option.RequestOption,
+) (*payabli.QueryDeviceOrderResponse, error) {
+	response, err := c.WithRawResponse.ListDeviceOrdersOrg(
 		ctx,
 		orgId,
 		request,

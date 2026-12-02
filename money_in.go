@@ -962,8 +962,10 @@ var (
 )
 
 type CapturePaymentDetails struct {
-	// Total amount to be captured, including the `serviceFee` amount. The amount can't be greater the original
-	// total amount of the transaction, and can't be more than 15% lower than the original amount.
+	// Total amount to capture, including the `serviceFee` amount. The amount
+	// must be greater than zero and can't be greater than the authorized
+	// amount. The net amount (`totalAmount` minus `serviceFee`) must also be
+	// greater than zero.
 	TotalAmount float64 `json:"totalAmount" url:"totalAmount"`
 	// Service fee to capture for the transaction.
 	ServiceFee *float64 `json:"serviceFee,omitempty" url:"serviceFee,omitempty"`

@@ -45,7 +45,7 @@ type ListBatchDetailsRequest struct {
 	// **Accepted field names:**
 	//
 	// - `settlementDate` (gt, ge, lt, le, eq, ne)
-	// - `depositDate` (gt, ge, lt, le, eq, ne)
+	// - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	// - `transId`  (ne, eq, ct, nct)
 	// - `gatewayTransId`  (ne, eq, ct, nct)
 	// - `method`   (in, nin, eq, ne)
@@ -184,7 +184,7 @@ type ListBatchDetailsOrgRequest struct {
 	// **Accepted field names:**
 	//
 	// - `settlementDate` (gt, ge, lt, le, eq, ne)
-	// - `depositDate` (gt, ge, lt, le, eq, ne)
+	// - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	// - `transId`  (ne, eq, ct, nct)
 	// - `gatewayTransId`  (ne, eq, ct, nct)
 	// - `method`   (in, nin, eq, ne)
@@ -1245,6 +1245,272 @@ func (l *ListCustomersOrgRequest) SetSortBy(sortBy *string) {
 }
 
 var (
+	listDeviceOrdersRequestFieldExportFormat = big.NewInt(1 << 0)
+	listDeviceOrdersRequestFieldFromRecord   = big.NewInt(1 << 1)
+	listDeviceOrdersRequestFieldLimitRecord  = big.NewInt(1 << 2)
+	listDeviceOrdersRequestFieldParameters   = big.NewInt(1 << 3)
+	listDeviceOrdersRequestFieldSortBy       = big.NewInt(1 << 4)
+)
+
+type ListDeviceOrdersRequest struct {
+	// Export format for file downloads. When specified, returns data as a file instead of JSON.
+	ExportFormat *ExportFormat `json:"-" url:"exportFormat,omitempty"`
+	// The number of records to skip before starting to collect the result set.
+	FromRecord *int `json:"-" url:"fromRecord,omitempty"`
+	// Max number of records to return for the query. Use `0` or negative value to return all records.
+	LimitRecord *int `json:"-" url:"limitRecord,omitempty"`
+	// Collection of field names, conditions, and values used to filter
+	// the query.
+	//
+	// <Info>
+	//
+	//	**You must remove `parameters=` from the request before you send it, otherwise Payabli will ignore the filters.**
+	//
+	//	Because of a technical limitation, you can't make a request that includes filters from the API console on this page. The response won't be filtered. Instead, copy the request, remove `parameters=` and run the request in a different client, for example:
+	//
+	//	--url https://api-sandbox.payabli.com/api/Query/deviceOrders/8cfec329267?parameters=status(in)=Paid|Dispatched&limitRecord=20
+	//
+	//	should become:
+	//
+	//	--url https://api-sandbox.payabli.com/api/Query/deviceOrders/8cfec329267?status(in)=Paid|Dispatched&limitRecord=20
+	//
+	// </Info>
+	//
+	// See [Filters and Conditions
+	// Reference](/developers/developer-guides/pay-ops-reporting-engine-overview#filters-and-conditions-reference)
+	// for more information.
+	//
+	// **Accepted field names:**
+	//
+	// - `status` (eq, ne, ct, nct, in, nin)
+	//
+	// - `paymentStatus` (eq, ne, ct, nct, in, nin)
+	//
+	// - `orderNumber` (eq, ne, ct, nct, in, nin)
+	//
+	// - `organizationId` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// - `paypointId` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// - `organizationName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `paypointName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `entryName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `trackingNumber` (eq, ne, ct, nct, in, nin)
+	//
+	// - `orderDate` (gt, ge, lt, le, eq, ne)
+	//
+	// - `deliveredAt` (gt, ge, lt, le, eq, ne)
+	//
+	// - `total` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// **Accepted comparison operators:**
+	//
+	// - `eq` or empty => equal
+	//
+	// - `gt` => greater than
+	//
+	// - `ge` => greater or equal
+	//
+	// - `lt` => less than
+	//
+	// - `le` => less or equal
+	//
+	// - `ne` => not equal
+	//
+	// - `ct` => contains
+	//
+	// - `nct` => not contains
+	//
+	// - `in` => inside array
+	//
+	// - `nin` => not inside array
+	Parameters map[string]*string `json:"-" url:"parameters,omitempty"`
+	// The field name to use for sorting results. Use `desc(field_name)` to sort descending by `field_name`, and use `asc(field_name)` to sort ascending by `field_name`. Defaults to `desc(orderDate)`, newest orders first.
+	SortBy *string `json:"-" url:"sortBy,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+}
+
+func (l *ListDeviceOrdersRequest) require(field *big.Int) {
+	if l.explicitFields == nil {
+		l.explicitFields = big.NewInt(0)
+	}
+	l.explicitFields.Or(l.explicitFields, field)
+}
+
+// SetExportFormat sets the ExportFormat field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersRequest) SetExportFormat(exportFormat *ExportFormat) {
+	l.ExportFormat = exportFormat
+	l.require(listDeviceOrdersRequestFieldExportFormat)
+}
+
+// SetFromRecord sets the FromRecord field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersRequest) SetFromRecord(fromRecord *int) {
+	l.FromRecord = fromRecord
+	l.require(listDeviceOrdersRequestFieldFromRecord)
+}
+
+// SetLimitRecord sets the LimitRecord field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersRequest) SetLimitRecord(limitRecord *int) {
+	l.LimitRecord = limitRecord
+	l.require(listDeviceOrdersRequestFieldLimitRecord)
+}
+
+// SetParameters sets the Parameters field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersRequest) SetParameters(parameters map[string]*string) {
+	l.Parameters = parameters
+	l.require(listDeviceOrdersRequestFieldParameters)
+}
+
+// SetSortBy sets the SortBy field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersRequest) SetSortBy(sortBy *string) {
+	l.SortBy = sortBy
+	l.require(listDeviceOrdersRequestFieldSortBy)
+}
+
+var (
+	listDeviceOrdersOrgRequestFieldExportFormat = big.NewInt(1 << 0)
+	listDeviceOrdersOrgRequestFieldFromRecord   = big.NewInt(1 << 1)
+	listDeviceOrdersOrgRequestFieldLimitRecord  = big.NewInt(1 << 2)
+	listDeviceOrdersOrgRequestFieldParameters   = big.NewInt(1 << 3)
+	listDeviceOrdersOrgRequestFieldSortBy       = big.NewInt(1 << 4)
+)
+
+type ListDeviceOrdersOrgRequest struct {
+	// Export format for file downloads. When specified, returns data as a file instead of JSON.
+	ExportFormat *ExportFormat `json:"-" url:"exportFormat,omitempty"`
+	// The number of records to skip before starting to collect the result set.
+	FromRecord *int `json:"-" url:"fromRecord,omitempty"`
+	// Max number of records to return for the query. Use `0` or negative value to return all records.
+	LimitRecord *int `json:"-" url:"limitRecord,omitempty"`
+	// Collection of field names, conditions, and values used to filter
+	// the query.
+	//
+	// <Info>
+	//
+	//	**You must remove `parameters=` from the request before you send it, otherwise Payabli will ignore the filters.**
+	//
+	//	Because of a technical limitation, you can't make a request that includes filters from the API console on this page. The response won't be filtered. Instead, copy the request, remove `parameters=` and run the request in a different client, for example:
+	//
+	//	--url https://api-sandbox.payabli.com/api/Query/deviceOrders/org/900123?parameters=status(in)=Paid|Dispatched&limitRecord=20
+	//
+	//	should become:
+	//
+	//	--url https://api-sandbox.payabli.com/api/Query/deviceOrders/org/900123?status(in)=Paid|Dispatched&limitRecord=20
+	//
+	// </Info>
+	//
+	// See [Filters and Conditions
+	// Reference](/developers/developer-guides/pay-ops-reporting-engine-overview#filters-and-conditions-reference)
+	// for more information.
+	//
+	// **Accepted field names:**
+	//
+	// - `status` (eq, ne, ct, nct, in, nin)
+	//
+	// - `paymentStatus` (eq, ne, ct, nct, in, nin)
+	//
+	// - `orderNumber` (eq, ne, ct, nct, in, nin)
+	//
+	// - `organizationId` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// - `paypointId` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// - `organizationName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `paypointName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `entryName` (eq, ne, ct, nct, in, nin)
+	//
+	// - `trackingNumber` (eq, ne, ct, nct, in, nin)
+	//
+	// - `orderDate` (gt, ge, lt, le, eq, ne)
+	//
+	// - `deliveredAt` (gt, ge, lt, le, eq, ne)
+	//
+	// - `total` (eq, ne, gt, ge, lt, le, in, nin)
+	//
+	// **Accepted comparison operators:**
+	//
+	// - `eq` or empty => equal
+	//
+	// - `gt` => greater than
+	//
+	// - `ge` => greater or equal
+	//
+	// - `lt` => less than
+	//
+	// - `le` => less or equal
+	//
+	// - `ne` => not equal
+	//
+	// - `ct` => contains
+	//
+	// - `nct` => not contains
+	//
+	// - `in` => inside array
+	//
+	// - `nin` => not inside array
+	Parameters map[string]*string `json:"-" url:"parameters,omitempty"`
+	// The field name to use for sorting results. Use `desc(field_name)` to sort descending by `field_name`, and use `asc(field_name)` to sort ascending by `field_name`. Defaults to `desc(orderDate)`, newest orders first.
+	SortBy *string `json:"-" url:"sortBy,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+}
+
+func (l *ListDeviceOrdersOrgRequest) require(field *big.Int) {
+	if l.explicitFields == nil {
+		l.explicitFields = big.NewInt(0)
+	}
+	l.explicitFields.Or(l.explicitFields, field)
+}
+
+// SetExportFormat sets the ExportFormat field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersOrgRequest) SetExportFormat(exportFormat *ExportFormat) {
+	l.ExportFormat = exportFormat
+	l.require(listDeviceOrdersOrgRequestFieldExportFormat)
+}
+
+// SetFromRecord sets the FromRecord field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersOrgRequest) SetFromRecord(fromRecord *int) {
+	l.FromRecord = fromRecord
+	l.require(listDeviceOrdersOrgRequestFieldFromRecord)
+}
+
+// SetLimitRecord sets the LimitRecord field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersOrgRequest) SetLimitRecord(limitRecord *int) {
+	l.LimitRecord = limitRecord
+	l.require(listDeviceOrdersOrgRequestFieldLimitRecord)
+}
+
+// SetParameters sets the Parameters field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersOrgRequest) SetParameters(parameters map[string]*string) {
+	l.Parameters = parameters
+	l.require(listDeviceOrdersOrgRequestFieldParameters)
+}
+
+// SetSortBy sets the SortBy field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *ListDeviceOrdersOrgRequest) SetSortBy(sortBy *string) {
+	l.SortBy = sortBy
+	l.require(listDeviceOrdersOrgRequestFieldSortBy)
+}
+
+var (
 	listDevicesRequestFieldExportFormat = big.NewInt(1 << 0)
 	listDevicesRequestFieldFromRecord   = big.NewInt(1 << 1)
 	listDevicesRequestFieldLimitRecord  = big.NewInt(1 << 2)
@@ -1253,11 +1519,16 @@ var (
 )
 
 type ListDevicesRequest struct {
-	// Export format for file downloads. When specified, returns data as a file instead of JSON.
+	// Export format for file downloads. When specified, returns data as a
+	// file instead of JSON. An export includes every matching record and
+	// ignores `fromRecord`. If more than 30,000 records match, or you send
+	// a `limitRecord` above 30,000, the request returns `400`.
 	ExportFormat *ExportFormat `json:"-" url:"exportFormat,omitempty"`
 	// The number of records to skip before starting to collect the result set.
 	FromRecord *int `json:"-" url:"fromRecord,omitempty"`
-	// Max number of records to return for the query. Use `0` or negative value to return all records.
+	// Max number of records to return for the query. Defaults to 20. Use
+	// `0` or a negative value to return all matching records. A value that
+	// isn't an integer returns `400`.
 	LimitRecord *int `json:"-" url:"limitRecord,omitempty"`
 	// Collection of field names, conditions, and values used to filter
 	// the query.
@@ -1298,11 +1569,15 @@ type ListDevicesRequest struct {
 	//
 	// - `registrationCode` (eq, ne, ct, nct)
 	//
-	// - `status` (eq, ne, in, nin)
+	// - `status` (eq, ne, in, nin). Accepts the `deviceStatus` values: `0` (Inactive), `1` (Active), `2` (Pending), `3` (Superseded), `4` (Unregistering), or `5` (Unregistered). You can also send the status name, such as `status=Active`, in any letter case. Use `status=1` to return active devices, which are registered and eligible to process transactions. Active devices can be `online`, `busy`, or `offline`, so check each record's `operationalStatus` for `online` before you send a transaction.
 	//
-	// - `deviceType` (eq, ne, in, nin)
+	// - `deviceType` (eq, ne, in, nin). Accepts `0` (`None`), `1` (`SemiIntegrated`), `2` (`Standalone`), or `3` (`Softpos`). You can also send the type name, such as `deviceType=Standalone`.
 	//
-	// - `deviceOs` (eq, ne, in, nin)
+	// - `deviceOs` (eq, ne, in, nin). Accepts `0` (None), `1` (iOS), or `2` (Android).
+	//
+	// - `appVersion` (eq, ne, ct, nct)
+	//
+	// - `osVersion` (eq, ne, ct, nct)
 	//
 	// - `activationAttempts` (eq, ne, gt, ge, lt, le)
 	//
@@ -1358,7 +1633,11 @@ type ListDevicesRequest struct {
 	//
 	// - `nin` => not inside array
 	Parameters map[string]*string `json:"-" url:"parameters,omitempty"`
-	// The field name to use for sorting results. Use `desc(field_name)` to sort descending by `field_name`, and use `asc(field_name)` to sort ascending by `field_name`.
+	// The field name to use for sorting results. Use `desc(field_name)` to
+	// sort descending by `field_name`, and use `asc(field_name)` to sort
+	// ascending by `field_name`. Use a filter field name, such as
+	// `createdDate`, not a response field name, such as `createdAt`. The
+	// query ignores a field name it doesn't recognize.
 	SortBy *string `json:"-" url:"sortBy,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
@@ -1416,11 +1695,16 @@ var (
 )
 
 type ListDevicesOrgRequest struct {
-	// Export format for file downloads. When specified, returns data as a file instead of JSON.
+	// Export format for file downloads. When specified, returns data as a
+	// file instead of JSON. An export includes every matching record and
+	// ignores `fromRecord`. If more than 30,000 records match, or you send
+	// a `limitRecord` above 30,000, the request returns `400`.
 	ExportFormat *ExportFormat `json:"-" url:"exportFormat,omitempty"`
 	// The number of records to skip before starting to collect the result set.
 	FromRecord *int `json:"-" url:"fromRecord,omitempty"`
-	// Max number of records to return for the query. Use `0` or negative value to return all records.
+	// Max number of records to return for the query. Defaults to 20. Use
+	// `0` or a negative value to return all matching records. A value that
+	// isn't an integer returns `400`.
 	LimitRecord *int `json:"-" url:"limitRecord,omitempty"`
 	// Collection of field names, conditions, and values used to filter
 	// the query.
@@ -1461,11 +1745,15 @@ type ListDevicesOrgRequest struct {
 	//
 	// - `registrationCode` (eq, ne, ct, nct)
 	//
-	// - `status` (eq, ne, in, nin)
+	// - `status` (eq, ne, in, nin). Accepts the `deviceStatus` values: `0` (Inactive), `1` (Active), `2` (Pending), `3` (Superseded), `4` (Unregistering), or `5` (Unregistered). You can also send the status name, such as `status=Active`, in any letter case. Use `status=1` to return active devices, which are registered and eligible to process transactions. Active devices can be `online`, `busy`, or `offline`, so check each record's `operationalStatus` for `online` before you send a transaction.
 	//
-	// - `deviceType` (eq, ne, in, nin)
+	// - `deviceType` (eq, ne, in, nin). Accepts `0` (`None`), `1` (`SemiIntegrated`), `2` (`Standalone`), or `3` (`Softpos`). You can also send the type name, such as `deviceType=Standalone`.
 	//
-	// - `deviceOs` (eq, ne, in, nin)
+	// - `deviceOs` (eq, ne, in, nin). Accepts `0` (None), `1` (iOS), or `2` (Android).
+	//
+	// - `appVersion` (eq, ne, ct, nct)
+	//
+	// - `osVersion` (eq, ne, ct, nct)
 	//
 	// - `activationAttempts` (eq, ne, gt, ge, lt, le)
 	//
@@ -1521,7 +1809,11 @@ type ListDevicesOrgRequest struct {
 	//
 	// - `nin` => not inside array
 	Parameters map[string]*string `json:"-" url:"parameters,omitempty"`
-	// The field name to use for sorting results. Use `desc(field_name)` to sort descending by `field_name`, and use `asc(field_name)` to sort ascending by `field_name`.
+	// The field name to use for sorting results. Use `desc(field_name)` to
+	// sort descending by `field_name`, and use `asc(field_name)` to sort
+	// ascending by `field_name`. Use a filter field name, such as
+	// `createdDate`, not a response field name, such as `createdAt`. The
+	// query ignores a field name it doesn't recognize.
 	SortBy *string `json:"-" url:"sortBy,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
@@ -2867,7 +3159,7 @@ type ListSettlementsRequest struct {
 	// **Accepted field names:**
 	//
 	// - `settlementDate` (gt, ge, lt, le, eq, ne)
-	// - `depositDate` (gt, ge, lt, le, eq, ne)
+	// - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	// - `transId`  (ne, eq, ct, nct)
 	// - `gatewayTransId`  (ne, eq, ct, nct)
 	// - `method`   (in, nin, eq, ne)
@@ -3007,7 +3299,7 @@ type ListSettlementsOrgRequest struct {
 	// **Accepted field names:**
 	//
 	// - `settlementDate` (gt, ge, lt, le, eq, ne)
-	// - `depositDate` (gt, ge, lt, le, eq, ne)
+	// - `depositDate` (gt, ge, lt, le, eq, ne): the date the funds were deposited. A released payment matches the deposit date of the batch it's funded in, not its original batch. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
 	// - `transId`  (ne, eq, ct, nct)
 	// - `gatewayTransId`  (ne, eq, ct, nct)
 	// - `method`   (in, nin, eq, ne)
@@ -5965,61 +6257,62 @@ var (
 )
 
 type BatchDetailResponseRecord struct {
-	Id                       int                        `json:"Id" url:"Id"`
-	Method                   string                     `json:"Method" url:"Method"`
-	WalletType               *string                    `json:"WalletType,omitempty" url:"WalletType,omitempty"`
-	SettledAmount            float64                    `json:"SettledAmount" url:"SettledAmount"`
-	Type                     string                     `json:"Type" url:"Type"`
-	BatchNumber              BatchNumber                `json:"BatchNumber" url:"BatchNumber"`
-	BatchAmount              float64                    `json:"BatchAmount" url:"BatchAmount"`
-	PaymentTransId           string                     `json:"PaymentTransId" url:"PaymentTransId"`
-	PaymentTransStatus       int                        `json:"PaymentTransStatus" url:"PaymentTransStatus"`
-	ScheduleReference        int                        `json:"ScheduleReference" url:"ScheduleReference"`
-	GatewayTransId           string                     `json:"GatewayTransId" url:"GatewayTransId"`
-	OrderId                  OrderId                    `json:"OrderId" url:"OrderId"`
-	TransMethod              string                     `json:"TransMethod" url:"TransMethod"`
-	PaymentData              *QueryPaymentData          `json:"PaymentData,omitempty" url:"PaymentData,omitempty"`
-	NetAmount                *Netamountnullable         `json:"NetAmount,omitempty" url:"NetAmount,omitempty"`
-	Operation                Operation                  `json:"Operation" url:"Operation"`
-	Category                 Category                   `json:"Category" url:"Category"`
-	Source                   *Source                    `json:"Source,omitempty" url:"Source,omitempty"`
-	Status                   int                        `json:"Status" url:"Status"`
-	TransactionTime          TransactionTime            `json:"TransactionTime" url:"TransactionTime"`
-	Customer                 *QueryTransactionPayorData `json:"Customer,omitempty" url:"Customer,omitempty"`
-	SettlementDate           time.Time                  `json:"SettlementDate" url:"SettlementDate"`
-	PaymentSettlementStatus  int                        `json:"PaymentSettlementStatus" url:"PaymentSettlementStatus"`
-	BatchStatus              int                        `json:"BatchStatus" url:"BatchStatus"`
-	DepositDate              DepositDate                `json:"DepositDate" url:"DepositDate"`
-	ExpectedDepositDate      ExpectedDepositDate        `json:"ExpectedDepositDate" url:"ExpectedDepositDate"`
-	MaskedAccount            Maskedaccount              `json:"MaskedAccount" url:"MaskedAccount"`
-	CreatedAt                CreatedAt                  `json:"CreatedAt" url:"CreatedAt"`
-	PaypointLegalname        Legalname                  `json:"PaypointLegalname" url:"PaypointLegalname"`
-	ResponseData             *QueryResponseData         `json:"ResponseData,omitempty" url:"ResponseData,omitempty"`
-	PaypointDbaname          Dbaname                    `json:"PaypointDbaname" url:"PaypointDbaname"`
-	ParentOrgName            OrgParentName              `json:"ParentOrgName" url:"ParentOrgName"`
-	ParentOrgId              int                        `json:"ParentOrgId" url:"ParentOrgId"`
-	PaypointEntryname        Entrypointfield            `json:"PaypointEntryname" url:"PaypointEntryname"`
-	DeviceId                 *Device                    `json:"DeviceId,omitempty" url:"DeviceId,omitempty"`
-	RetrievalId              RetrievalId                `json:"RetrievalId" url:"RetrievalId"`
-	ChargebackId             ChargebackId               `json:"ChargebackId" url:"ChargebackId"`
-	AchHolderType            AchHolderType              `json:"AchHolderType" url:"AchHolderType"`
-	AchSecCode               AchSecCode                 `json:"AchSecCode" url:"AchSecCode"`
-	ConnectorName            string                     `json:"ConnectorName" url:"ConnectorName"`
-	EntrypageId              EntrypageId                `json:"EntrypageId" url:"EntrypageId"`
-	FeeAmount                FeeAmount                  `json:"FeeAmount" url:"FeeAmount"`
-	OrgId                    Orgid                      `json:"OrgId" url:"OrgId"`
-	PayorId                  PayorId                    `json:"PayorId" url:"PayorId"`
-	PaypointId               PaypointId                 `json:"PaypointId" url:"PaypointId"`
-	PendingFeeAmount         *PendingFeeAmount          `json:"PendingFeeAmount,omitempty" url:"PendingFeeAmount,omitempty"`
-	RefundId                 RefundId                   `json:"RefundId" url:"RefundId"`
-	ReturnedId               ReturnedId                 `json:"ReturnedId" url:"ReturnedId"`
-	SplitFundingInstructions *SplitFunding              `json:"splitFundingInstructions,omitempty" url:"splitFundingInstructions,omitempty"`
-	TotalAmount              float64                    `json:"TotalAmount" url:"TotalAmount"`
-	CfeeTransactions         []*QueryCFeeTransaction    `json:"CfeeTransactions" url:"CfeeTransactions"`
-	InvoiceData              *BillData                  `json:"invoiceData,omitempty" url:"invoiceData,omitempty"`
-	TransactionEvents        []*QueryTransactionEvents  `json:"TransactionEvents" url:"TransactionEvents"`
-	ExternalPaypointId       ExternalPaypointId         `json:"externalPaypointID" url:"externalPaypointID"`
-	IsHold                   int                        `json:"isHold" url:"isHold"`
+	Id                      int                        `json:"Id" url:"Id"`
+	Method                  string                     `json:"Method" url:"Method"`
+	WalletType              *string                    `json:"WalletType,omitempty" url:"WalletType,omitempty"`
+	SettledAmount           float64                    `json:"SettledAmount" url:"SettledAmount"`
+	Type                    string                     `json:"Type" url:"Type"`
+	BatchNumber             BatchNumber                `json:"BatchNumber" url:"BatchNumber"`
+	BatchAmount             float64                    `json:"BatchAmount" url:"BatchAmount"`
+	PaymentTransId          string                     `json:"PaymentTransId" url:"PaymentTransId"`
+	PaymentTransStatus      int                        `json:"PaymentTransStatus" url:"PaymentTransStatus"`
+	ScheduleReference       int                        `json:"ScheduleReference" url:"ScheduleReference"`
+	GatewayTransId          string                     `json:"GatewayTransId" url:"GatewayTransId"`
+	OrderId                 OrderId                    `json:"OrderId" url:"OrderId"`
+	TransMethod             string                     `json:"TransMethod" url:"TransMethod"`
+	PaymentData             *QueryPaymentData          `json:"PaymentData,omitempty" url:"PaymentData,omitempty"`
+	NetAmount               *Netamountnullable         `json:"NetAmount,omitempty" url:"NetAmount,omitempty"`
+	Operation               Operation                  `json:"Operation" url:"Operation"`
+	Category                Category                   `json:"Category" url:"Category"`
+	Source                  *Source                    `json:"Source,omitempty" url:"Source,omitempty"`
+	Status                  int                        `json:"Status" url:"Status"`
+	TransactionTime         TransactionTime            `json:"TransactionTime" url:"TransactionTime"`
+	Customer                *QueryTransactionPayorData `json:"Customer,omitempty" url:"Customer,omitempty"`
+	SettlementDate          time.Time                  `json:"SettlementDate" url:"SettlementDate"`
+	PaymentSettlementStatus int                        `json:"PaymentSettlementStatus" url:"PaymentSettlementStatus"`
+	BatchStatus             int                        `json:"BatchStatus" url:"BatchStatus"`
+	// The date the transaction's funds were deposited. For a payment that was held and then released, this is the deposit date of the batch it's funded in, not its original batch. The payment's `BatchNumber` doesn't change. While a payment is held, `DepositDate` is `null`. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
+	DepositDate              *DepositDate              `json:"DepositDate,omitempty" url:"DepositDate,omitempty"`
+	ExpectedDepositDate      ExpectedDepositDate       `json:"ExpectedDepositDate" url:"ExpectedDepositDate"`
+	MaskedAccount            Maskedaccount             `json:"MaskedAccount" url:"MaskedAccount"`
+	CreatedAt                CreatedAt                 `json:"CreatedAt" url:"CreatedAt"`
+	PaypointLegalname        Legalname                 `json:"PaypointLegalname" url:"PaypointLegalname"`
+	ResponseData             *QueryResponseData        `json:"ResponseData,omitempty" url:"ResponseData,omitempty"`
+	PaypointDbaname          Dbaname                   `json:"PaypointDbaname" url:"PaypointDbaname"`
+	ParentOrgName            OrgParentName             `json:"ParentOrgName" url:"ParentOrgName"`
+	ParentOrgId              int                       `json:"ParentOrgId" url:"ParentOrgId"`
+	PaypointEntryname        Entrypointfield           `json:"PaypointEntryname" url:"PaypointEntryname"`
+	DeviceId                 *Device                   `json:"DeviceId,omitempty" url:"DeviceId,omitempty"`
+	RetrievalId              RetrievalId               `json:"RetrievalId" url:"RetrievalId"`
+	ChargebackId             ChargebackId              `json:"ChargebackId" url:"ChargebackId"`
+	AchHolderType            AchHolderType             `json:"AchHolderType" url:"AchHolderType"`
+	AchSecCode               AchSecCode                `json:"AchSecCode" url:"AchSecCode"`
+	ConnectorName            string                    `json:"ConnectorName" url:"ConnectorName"`
+	EntrypageId              EntrypageId               `json:"EntrypageId" url:"EntrypageId"`
+	FeeAmount                FeeAmount                 `json:"FeeAmount" url:"FeeAmount"`
+	OrgId                    Orgid                     `json:"OrgId" url:"OrgId"`
+	PayorId                  PayorId                   `json:"PayorId" url:"PayorId"`
+	PaypointId               PaypointId                `json:"PaypointId" url:"PaypointId"`
+	PendingFeeAmount         *PendingFeeAmount         `json:"PendingFeeAmount,omitempty" url:"PendingFeeAmount,omitempty"`
+	RefundId                 RefundId                  `json:"RefundId" url:"RefundId"`
+	ReturnedId               ReturnedId                `json:"ReturnedId" url:"ReturnedId"`
+	SplitFundingInstructions *SplitFunding             `json:"splitFundingInstructions,omitempty" url:"splitFundingInstructions,omitempty"`
+	TotalAmount              float64                   `json:"TotalAmount" url:"TotalAmount"`
+	CfeeTransactions         []*QueryCFeeTransaction   `json:"CfeeTransactions" url:"CfeeTransactions"`
+	InvoiceData              *BillData                 `json:"invoiceData,omitempty" url:"invoiceData,omitempty"`
+	TransactionEvents        []*QueryTransactionEvents `json:"TransactionEvents" url:"TransactionEvents"`
+	ExternalPaypointId       ExternalPaypointId        `json:"externalPaypointID" url:"externalPaypointID"`
+	IsHold                   int                       `json:"isHold" url:"isHold"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -6196,9 +6489,9 @@ func (b *BatchDetailResponseRecord) GetBatchStatus() int {
 	return b.BatchStatus
 }
 
-func (b *BatchDetailResponseRecord) GetDepositDate() DepositDate {
+func (b *BatchDetailResponseRecord) GetDepositDate() *DepositDate {
 	if b == nil {
-		return time.Time{}
+		return nil
 	}
 	return b.DepositDate
 }
@@ -6597,7 +6890,7 @@ func (b *BatchDetailResponseRecord) SetBatchStatus(batchStatus int) {
 
 // SetDepositDate sets the DepositDate field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BatchDetailResponseRecord) SetDepositDate(depositDate DepositDate) {
+func (b *BatchDetailResponseRecord) SetDepositDate(depositDate *DepositDate) {
 	b.DepositDate = depositDate
 	b.require(batchDetailResponseRecordFieldDepositDate)
 }
@@ -6818,7 +7111,7 @@ func (b *BatchDetailResponseRecord) UnmarshalJSON(data []byte) error {
 		embed
 		TransactionTime     *internal.DateTime `json:"TransactionTime"`
 		SettlementDate      *internal.DateTime `json:"SettlementDate"`
-		DepositDate         *internal.DateTime `json:"DepositDate"`
+		DepositDate         *internal.DateTime `json:"DepositDate,omitempty"`
 		ExpectedDepositDate *internal.DateTime `json:"ExpectedDepositDate"`
 		CreatedAt           *internal.DateTime `json:"CreatedAt"`
 	}{
@@ -6830,7 +7123,7 @@ func (b *BatchDetailResponseRecord) UnmarshalJSON(data []byte) error {
 	*b = BatchDetailResponseRecord(unmarshaler.embed)
 	b.TransactionTime = unmarshaler.TransactionTime.Time()
 	b.SettlementDate = unmarshaler.SettlementDate.Time()
-	b.DepositDate = unmarshaler.DepositDate.Time()
+	b.DepositDate = unmarshaler.DepositDate.TimePtr()
 	b.ExpectedDepositDate = unmarshaler.ExpectedDepositDate.Time()
 	b.CreatedAt = unmarshaler.CreatedAt.Time()
 	extraProperties, err := internal.ExtractExtraProperties(data, *b)
@@ -6848,14 +7141,14 @@ func (b *BatchDetailResponseRecord) MarshalJSON() ([]byte, error) {
 		embed
 		TransactionTime     *internal.DateTime `json:"TransactionTime"`
 		SettlementDate      *internal.DateTime `json:"SettlementDate"`
-		DepositDate         *internal.DateTime `json:"DepositDate"`
+		DepositDate         *internal.DateTime `json:"DepositDate,omitempty"`
 		ExpectedDepositDate *internal.DateTime `json:"ExpectedDepositDate"`
 		CreatedAt           *internal.DateTime `json:"CreatedAt"`
 	}{
 		embed:               embed(*b),
 		TransactionTime:     internal.NewDateTime(b.TransactionTime),
 		SettlementDate:      internal.NewDateTime(b.SettlementDate),
-		DepositDate:         internal.NewDateTime(b.DepositDate),
+		DepositDate:         internal.NewOptionalDateTime(b.DepositDate),
 		ExpectedDepositDate: internal.NewDateTime(b.ExpectedDepositDate),
 		CreatedAt:           internal.NewDateTime(b.CreatedAt),
 	}
@@ -7538,6 +7831,595 @@ type Category = string
 // The date the funds were deposited.
 type DepositDate = time.Time
 
+// One device order in a list.
+var (
+	deviceOrderQueryRecordFieldId               = big.NewInt(1 << 0)
+	deviceOrderQueryRecordFieldOrderNumber      = big.NewInt(1 << 1)
+	deviceOrderQueryRecordFieldStatus           = big.NewInt(1 << 2)
+	deviceOrderQueryRecordFieldOrderDate        = big.NewInt(1 << 3)
+	deviceOrderQueryRecordFieldOrganizationId   = big.NewInt(1 << 4)
+	deviceOrderQueryRecordFieldOrganizationName = big.NewInt(1 << 5)
+	deviceOrderQueryRecordFieldPaypointId       = big.NewInt(1 << 6)
+	deviceOrderQueryRecordFieldPaypointName     = big.NewInt(1 << 7)
+	deviceOrderQueryRecordFieldEntryName        = big.NewInt(1 << 8)
+	deviceOrderQueryRecordFieldUnits            = big.NewInt(1 << 9)
+	deviceOrderQueryRecordFieldDeviceSummary    = big.NewInt(1 << 10)
+	deviceOrderQueryRecordFieldDeviceSubtotal   = big.NewInt(1 << 11)
+	deviceOrderQueryRecordFieldShippingTotal    = big.NewInt(1 << 12)
+	deviceOrderQueryRecordFieldTotal            = big.NewInt(1 << 13)
+	deviceOrderQueryRecordFieldCurrency         = big.NewInt(1 << 14)
+	deviceOrderQueryRecordFieldPaymentOption    = big.NewInt(1 << 15)
+	deviceOrderQueryRecordFieldPaymentStatus    = big.NewInt(1 << 16)
+	deviceOrderQueryRecordFieldPaidAt           = big.NewInt(1 << 17)
+	deviceOrderQueryRecordFieldInvoiceNumber    = big.NewInt(1 << 18)
+	deviceOrderQueryRecordFieldBillTo           = big.NewInt(1 << 19)
+	deviceOrderQueryRecordFieldShipTo           = big.NewInt(1 << 20)
+	deviceOrderQueryRecordFieldTrackingCarrier  = big.NewInt(1 << 21)
+	deviceOrderQueryRecordFieldTrackingNumber   = big.NewInt(1 << 22)
+	deviceOrderQueryRecordFieldExpectedShipAt   = big.NewInt(1 << 23)
+	deviceOrderQueryRecordFieldDispatchedAt     = big.NewInt(1 << 24)
+	deviceOrderQueryRecordFieldDeliveredAt      = big.NewInt(1 << 25)
+	deviceOrderQueryRecordFieldCreatedBy        = big.NewInt(1 << 26)
+	deviceOrderQueryRecordFieldUpdatedBy        = big.NewInt(1 << 27)
+	deviceOrderQueryRecordFieldUpdatedAt        = big.NewInt(1 << 28)
+)
+
+type DeviceOrderQueryRecord struct {
+	// The order's internal ID.
+	Id int64 `json:"id" url:"id"`
+	// The order number.
+	OrderNumber string            `json:"orderNumber" url:"orderNumber"`
+	Status      DeviceOrderStatus `json:"status" url:"status"`
+	// When the order was placed, in UTC.
+	OrderDate time.Time `json:"orderDate" url:"orderDate"`
+	// The ID of the organization the order is for.
+	OrganizationId int64 `json:"organizationId" url:"organizationId"`
+	// The name of the organization the order is for.
+	OrganizationName string `json:"organizationName" url:"organizationName"`
+	// The ID of the paypoint the devices are for. `null` for an organization-level order.
+	PaypointId *int64 `json:"paypointId,omitempty" url:"paypointId,omitempty"`
+	// The name of the paypoint the devices are for. `null` for an organization-level order.
+	PaypointName *string `json:"paypointName,omitempty" url:"paypointName,omitempty"`
+	// The entry name of the paypoint the devices are for. `null` for an organization-level order.
+	EntryName *string `json:"entryName,omitempty" url:"entryName,omitempty"`
+	// The total number of units on the order.
+	Units int `json:"units" url:"units"`
+	// A summary of the devices on the order, for example `1 × Ingenico DX6000`.
+	DeviceSummary string `json:"deviceSummary" url:"deviceSummary"`
+	// The total price of the devices, before shipping.
+	DeviceSubtotal float64 `json:"deviceSubtotal" url:"deviceSubtotal"`
+	// The total shipping cost.
+	ShippingTotal float64 `json:"shippingTotal" url:"shippingTotal"`
+	// The order total, including shipping.
+	Total float64 `json:"total" url:"total"`
+	// The currency of the order's amounts.
+	Currency      string                   `json:"currency" url:"currency"`
+	PaymentOption DeviceOrderPaymentOption `json:"paymentOption" url:"paymentOption"`
+	PaymentStatus DeviceOrderPaymentStatus `json:"paymentStatus" url:"paymentStatus"`
+	// When the order was paid, in UTC.
+	PaidAt *time.Time `json:"paidAt,omitempty" url:"paidAt,omitempty"`
+	// The number of the invoice Payabli created for the order.
+	InvoiceNumber string `json:"invoiceNumber" url:"invoiceNumber"`
+	// The billing address, as one line of text.
+	BillTo string `json:"billTo" url:"billTo"`
+	// The shipping address, as one line of text.
+	ShipTo string `json:"shipTo" url:"shipTo"`
+	// The shipping carrier.
+	TrackingCarrier *string `json:"trackingCarrier,omitempty" url:"trackingCarrier,omitempty"`
+	// The carrier's tracking number.
+	TrackingNumber *string `json:"trackingNumber,omitempty" url:"trackingNumber,omitempty"`
+	// When Payabli expects to ship the order, in UTC.
+	ExpectedShipAt *time.Time `json:"expectedShipAt,omitempty" url:"expectedShipAt,omitempty"`
+	// When Payabli shipped the order, in UTC.
+	DispatchedAt *time.Time `json:"dispatchedAt,omitempty" url:"dispatchedAt,omitempty"`
+	// When the order was delivered, in UTC.
+	DeliveredAt *time.Time `json:"deliveredAt,omitempty" url:"deliveredAt,omitempty"`
+	// Who placed the order.
+	CreatedBy string `json:"createdBy" url:"createdBy"`
+	// Who last updated the order.
+	UpdatedBy string `json:"updatedBy" url:"updatedBy"`
+	// When the order was last updated, in UTC.
+	UpdatedAt time.Time `json:"updatedAt" url:"updatedAt"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (d *DeviceOrderQueryRecord) GetId() int64 {
+	if d == nil {
+		return 0
+	}
+	return d.Id
+}
+
+func (d *DeviceOrderQueryRecord) GetOrderNumber() string {
+	if d == nil {
+		return ""
+	}
+	return d.OrderNumber
+}
+
+func (d *DeviceOrderQueryRecord) GetStatus() DeviceOrderStatus {
+	if d == nil {
+		return ""
+	}
+	return d.Status
+}
+
+func (d *DeviceOrderQueryRecord) GetOrderDate() time.Time {
+	if d == nil {
+		return time.Time{}
+	}
+	return d.OrderDate
+}
+
+func (d *DeviceOrderQueryRecord) GetOrganizationId() int64 {
+	if d == nil {
+		return 0
+	}
+	return d.OrganizationId
+}
+
+func (d *DeviceOrderQueryRecord) GetOrganizationName() string {
+	if d == nil {
+		return ""
+	}
+	return d.OrganizationName
+}
+
+func (d *DeviceOrderQueryRecord) GetPaypointId() *int64 {
+	if d == nil {
+		return nil
+	}
+	return d.PaypointId
+}
+
+func (d *DeviceOrderQueryRecord) GetPaypointName() *string {
+	if d == nil {
+		return nil
+	}
+	return d.PaypointName
+}
+
+func (d *DeviceOrderQueryRecord) GetEntryName() *string {
+	if d == nil {
+		return nil
+	}
+	return d.EntryName
+}
+
+func (d *DeviceOrderQueryRecord) GetUnits() int {
+	if d == nil {
+		return 0
+	}
+	return d.Units
+}
+
+func (d *DeviceOrderQueryRecord) GetDeviceSummary() string {
+	if d == nil {
+		return ""
+	}
+	return d.DeviceSummary
+}
+
+func (d *DeviceOrderQueryRecord) GetDeviceSubtotal() float64 {
+	if d == nil {
+		return 0
+	}
+	return d.DeviceSubtotal
+}
+
+func (d *DeviceOrderQueryRecord) GetShippingTotal() float64 {
+	if d == nil {
+		return 0
+	}
+	return d.ShippingTotal
+}
+
+func (d *DeviceOrderQueryRecord) GetTotal() float64 {
+	if d == nil {
+		return 0
+	}
+	return d.Total
+}
+
+func (d *DeviceOrderQueryRecord) GetCurrency() string {
+	if d == nil {
+		return ""
+	}
+	return d.Currency
+}
+
+func (d *DeviceOrderQueryRecord) GetPaymentOption() DeviceOrderPaymentOption {
+	if d == nil {
+		return ""
+	}
+	return d.PaymentOption
+}
+
+func (d *DeviceOrderQueryRecord) GetPaymentStatus() DeviceOrderPaymentStatus {
+	if d == nil {
+		return ""
+	}
+	return d.PaymentStatus
+}
+
+func (d *DeviceOrderQueryRecord) GetPaidAt() *time.Time {
+	if d == nil {
+		return nil
+	}
+	return d.PaidAt
+}
+
+func (d *DeviceOrderQueryRecord) GetInvoiceNumber() string {
+	if d == nil {
+		return ""
+	}
+	return d.InvoiceNumber
+}
+
+func (d *DeviceOrderQueryRecord) GetBillTo() string {
+	if d == nil {
+		return ""
+	}
+	return d.BillTo
+}
+
+func (d *DeviceOrderQueryRecord) GetShipTo() string {
+	if d == nil {
+		return ""
+	}
+	return d.ShipTo
+}
+
+func (d *DeviceOrderQueryRecord) GetTrackingCarrier() *string {
+	if d == nil {
+		return nil
+	}
+	return d.TrackingCarrier
+}
+
+func (d *DeviceOrderQueryRecord) GetTrackingNumber() *string {
+	if d == nil {
+		return nil
+	}
+	return d.TrackingNumber
+}
+
+func (d *DeviceOrderQueryRecord) GetExpectedShipAt() *time.Time {
+	if d == nil {
+		return nil
+	}
+	return d.ExpectedShipAt
+}
+
+func (d *DeviceOrderQueryRecord) GetDispatchedAt() *time.Time {
+	if d == nil {
+		return nil
+	}
+	return d.DispatchedAt
+}
+
+func (d *DeviceOrderQueryRecord) GetDeliveredAt() *time.Time {
+	if d == nil {
+		return nil
+	}
+	return d.DeliveredAt
+}
+
+func (d *DeviceOrderQueryRecord) GetCreatedBy() string {
+	if d == nil {
+		return ""
+	}
+	return d.CreatedBy
+}
+
+func (d *DeviceOrderQueryRecord) GetUpdatedBy() string {
+	if d == nil {
+		return ""
+	}
+	return d.UpdatedBy
+}
+
+func (d *DeviceOrderQueryRecord) GetUpdatedAt() time.Time {
+	if d == nil {
+		return time.Time{}
+	}
+	return d.UpdatedAt
+}
+
+func (d *DeviceOrderQueryRecord) GetExtraProperties() map[string]interface{} {
+	if d == nil {
+		return nil
+	}
+	return d.extraProperties
+}
+
+func (d *DeviceOrderQueryRecord) require(field *big.Int) {
+	if d.explicitFields == nil {
+		d.explicitFields = big.NewInt(0)
+	}
+	d.explicitFields.Or(d.explicitFields, field)
+}
+
+// SetId sets the Id field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetId(id int64) {
+	d.Id = id
+	d.require(deviceOrderQueryRecordFieldId)
+}
+
+// SetOrderNumber sets the OrderNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetOrderNumber(orderNumber string) {
+	d.OrderNumber = orderNumber
+	d.require(deviceOrderQueryRecordFieldOrderNumber)
+}
+
+// SetStatus sets the Status field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetStatus(status DeviceOrderStatus) {
+	d.Status = status
+	d.require(deviceOrderQueryRecordFieldStatus)
+}
+
+// SetOrderDate sets the OrderDate field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetOrderDate(orderDate time.Time) {
+	d.OrderDate = orderDate
+	d.require(deviceOrderQueryRecordFieldOrderDate)
+}
+
+// SetOrganizationId sets the OrganizationId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetOrganizationId(organizationId int64) {
+	d.OrganizationId = organizationId
+	d.require(deviceOrderQueryRecordFieldOrganizationId)
+}
+
+// SetOrganizationName sets the OrganizationName field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetOrganizationName(organizationName string) {
+	d.OrganizationName = organizationName
+	d.require(deviceOrderQueryRecordFieldOrganizationName)
+}
+
+// SetPaypointId sets the PaypointId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetPaypointId(paypointId *int64) {
+	d.PaypointId = paypointId
+	d.require(deviceOrderQueryRecordFieldPaypointId)
+}
+
+// SetPaypointName sets the PaypointName field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetPaypointName(paypointName *string) {
+	d.PaypointName = paypointName
+	d.require(deviceOrderQueryRecordFieldPaypointName)
+}
+
+// SetEntryName sets the EntryName field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetEntryName(entryName *string) {
+	d.EntryName = entryName
+	d.require(deviceOrderQueryRecordFieldEntryName)
+}
+
+// SetUnits sets the Units field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetUnits(units int) {
+	d.Units = units
+	d.require(deviceOrderQueryRecordFieldUnits)
+}
+
+// SetDeviceSummary sets the DeviceSummary field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetDeviceSummary(deviceSummary string) {
+	d.DeviceSummary = deviceSummary
+	d.require(deviceOrderQueryRecordFieldDeviceSummary)
+}
+
+// SetDeviceSubtotal sets the DeviceSubtotal field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetDeviceSubtotal(deviceSubtotal float64) {
+	d.DeviceSubtotal = deviceSubtotal
+	d.require(deviceOrderQueryRecordFieldDeviceSubtotal)
+}
+
+// SetShippingTotal sets the ShippingTotal field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetShippingTotal(shippingTotal float64) {
+	d.ShippingTotal = shippingTotal
+	d.require(deviceOrderQueryRecordFieldShippingTotal)
+}
+
+// SetTotal sets the Total field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetTotal(total float64) {
+	d.Total = total
+	d.require(deviceOrderQueryRecordFieldTotal)
+}
+
+// SetCurrency sets the Currency field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetCurrency(currency string) {
+	d.Currency = currency
+	d.require(deviceOrderQueryRecordFieldCurrency)
+}
+
+// SetPaymentOption sets the PaymentOption field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetPaymentOption(paymentOption DeviceOrderPaymentOption) {
+	d.PaymentOption = paymentOption
+	d.require(deviceOrderQueryRecordFieldPaymentOption)
+}
+
+// SetPaymentStatus sets the PaymentStatus field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetPaymentStatus(paymentStatus DeviceOrderPaymentStatus) {
+	d.PaymentStatus = paymentStatus
+	d.require(deviceOrderQueryRecordFieldPaymentStatus)
+}
+
+// SetPaidAt sets the PaidAt field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetPaidAt(paidAt *time.Time) {
+	d.PaidAt = paidAt
+	d.require(deviceOrderQueryRecordFieldPaidAt)
+}
+
+// SetInvoiceNumber sets the InvoiceNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetInvoiceNumber(invoiceNumber string) {
+	d.InvoiceNumber = invoiceNumber
+	d.require(deviceOrderQueryRecordFieldInvoiceNumber)
+}
+
+// SetBillTo sets the BillTo field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetBillTo(billTo string) {
+	d.BillTo = billTo
+	d.require(deviceOrderQueryRecordFieldBillTo)
+}
+
+// SetShipTo sets the ShipTo field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetShipTo(shipTo string) {
+	d.ShipTo = shipTo
+	d.require(deviceOrderQueryRecordFieldShipTo)
+}
+
+// SetTrackingCarrier sets the TrackingCarrier field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetTrackingCarrier(trackingCarrier *string) {
+	d.TrackingCarrier = trackingCarrier
+	d.require(deviceOrderQueryRecordFieldTrackingCarrier)
+}
+
+// SetTrackingNumber sets the TrackingNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetTrackingNumber(trackingNumber *string) {
+	d.TrackingNumber = trackingNumber
+	d.require(deviceOrderQueryRecordFieldTrackingNumber)
+}
+
+// SetExpectedShipAt sets the ExpectedShipAt field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetExpectedShipAt(expectedShipAt *time.Time) {
+	d.ExpectedShipAt = expectedShipAt
+	d.require(deviceOrderQueryRecordFieldExpectedShipAt)
+}
+
+// SetDispatchedAt sets the DispatchedAt field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetDispatchedAt(dispatchedAt *time.Time) {
+	d.DispatchedAt = dispatchedAt
+	d.require(deviceOrderQueryRecordFieldDispatchedAt)
+}
+
+// SetDeliveredAt sets the DeliveredAt field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetDeliveredAt(deliveredAt *time.Time) {
+	d.DeliveredAt = deliveredAt
+	d.require(deviceOrderQueryRecordFieldDeliveredAt)
+}
+
+// SetCreatedBy sets the CreatedBy field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetCreatedBy(createdBy string) {
+	d.CreatedBy = createdBy
+	d.require(deviceOrderQueryRecordFieldCreatedBy)
+}
+
+// SetUpdatedBy sets the UpdatedBy field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetUpdatedBy(updatedBy string) {
+	d.UpdatedBy = updatedBy
+	d.require(deviceOrderQueryRecordFieldUpdatedBy)
+}
+
+// SetUpdatedAt sets the UpdatedAt field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (d *DeviceOrderQueryRecord) SetUpdatedAt(updatedAt time.Time) {
+	d.UpdatedAt = updatedAt
+	d.require(deviceOrderQueryRecordFieldUpdatedAt)
+}
+
+func (d *DeviceOrderQueryRecord) UnmarshalJSON(data []byte) error {
+	type embed DeviceOrderQueryRecord
+	var unmarshaler = struct {
+		embed
+		OrderDate      *internal.DateTime `json:"orderDate"`
+		PaidAt         *internal.DateTime `json:"paidAt,omitempty"`
+		ExpectedShipAt *internal.DateTime `json:"expectedShipAt,omitempty"`
+		DispatchedAt   *internal.DateTime `json:"dispatchedAt,omitempty"`
+		DeliveredAt    *internal.DateTime `json:"deliveredAt,omitempty"`
+		UpdatedAt      *internal.DateTime `json:"updatedAt"`
+	}{
+		embed: embed(*d),
+	}
+	if err := json.Unmarshal(data, &unmarshaler); err != nil {
+		return err
+	}
+	*d = DeviceOrderQueryRecord(unmarshaler.embed)
+	d.OrderDate = unmarshaler.OrderDate.Time()
+	d.PaidAt = unmarshaler.PaidAt.TimePtr()
+	d.ExpectedShipAt = unmarshaler.ExpectedShipAt.TimePtr()
+	d.DispatchedAt = unmarshaler.DispatchedAt.TimePtr()
+	d.DeliveredAt = unmarshaler.DeliveredAt.TimePtr()
+	d.UpdatedAt = unmarshaler.UpdatedAt.Time()
+	extraProperties, err := internal.ExtractExtraProperties(data, *d)
+	if err != nil {
+		return err
+	}
+	d.extraProperties = extraProperties
+	d.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (d *DeviceOrderQueryRecord) MarshalJSON() ([]byte, error) {
+	type embed DeviceOrderQueryRecord
+	var marshaler = struct {
+		embed
+		OrderDate      *internal.DateTime `json:"orderDate"`
+		PaidAt         *internal.DateTime `json:"paidAt,omitempty"`
+		ExpectedShipAt *internal.DateTime `json:"expectedShipAt,omitempty"`
+		DispatchedAt   *internal.DateTime `json:"dispatchedAt,omitempty"`
+		DeliveredAt    *internal.DateTime `json:"deliveredAt,omitempty"`
+		UpdatedAt      *internal.DateTime `json:"updatedAt"`
+	}{
+		embed:          embed(*d),
+		OrderDate:      internal.NewDateTime(d.OrderDate),
+		PaidAt:         internal.NewOptionalDateTime(d.PaidAt),
+		ExpectedShipAt: internal.NewOptionalDateTime(d.ExpectedShipAt),
+		DispatchedAt:   internal.NewOptionalDateTime(d.DispatchedAt),
+		DeliveredAt:    internal.NewOptionalDateTime(d.DeliveredAt),
+		UpdatedAt:      internal.NewDateTime(d.UpdatedAt),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, d.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (d *DeviceOrderQueryRecord) String() string {
+	if d == nil {
+		return "<nil>"
+	}
+	if len(d.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(d.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(d); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", d)
+}
+
+// One device in a device list. Dates are returned in the caller's time
+// zone.
 var (
 	deviceQueryRecordFieldDeviceId             = big.NewInt(1 << 0)
 	deviceQueryRecordFieldIdCloud              = big.NewInt(1 << 1)
@@ -7589,30 +8471,50 @@ type DeviceQueryRecord struct {
 	Model *string `json:"model,omitempty" url:"model,omitempty"`
 	// Version of the Payabli app running on the device.
 	AppVersion *string `json:"appVersion,omitempty" url:"appVersion,omitempty"`
-	// Version of Android running on the device.
+	// Version of the operating system running on the device.
 	OsVersion *string `json:"osVersion,omitempty" url:"osVersion,omitempty"`
-	// Type of device.
+	// Type of device, as an integer.
+	//
+	// - `0`: `None`
+	// - `1`: `SemiIntegrated`
+	// - `2`: `Standalone`
+	// - `3`: `Softpos`
 	DeviceType *int `json:"deviceType,omitempty" url:"deviceType,omitempty"`
-	// Lifecycle status of the device, as an integer. A value of `1` means the
-	// device is active. This field doesn't show whether the device is running
-	// a command. To check whether the device can accept a transaction now,
-	// use `operationalStatus`.
+	// Lifecycle status of the device, as an integer.
+	//
+	//   - `0`: Inactive
+	//   - `1`: Active. The device is registered to the paypoint and eligible to
+	//     process transactions.
+	//   - `2`: Pending
+	//   - `3`: Superseded. A newer install replaced the device.
+	//   - `4`: Unregistering
+	//   - `5`: Unregistered
+	//
+	// An active device can be `online`, `busy`, or `offline`. This field
+	// doesn't show whether the device can accept a transaction now. To check
+	// that, use `operationalStatus`.
 	DeviceStatus *int `json:"deviceStatus,omitempty" url:"deviceStatus,omitempty"`
 	// Shows whether the device can accept a transaction now. The value
 	// reflects the device's state when you send the query.
 	//
-	//   - `online`: The device is active and isn't running a command. It can
-	//     accept a transaction.
+	//   - `online`: The device is active, connected, and reachable. It isn't
+	//     running a command and can accept a transaction.
 	//   - `busy`: The device is running a command that's pending, dispatched,
 	//     or processing, and the command hasn't expired. A new transaction sent
 	//     to the device fails with error `E7069` (Device busy). Wait for the
 	//     command to finish or expire, then query the device again.
-	//   - `offline`: The device isn't active, so it can't accept transactions.
-	//     Its lifecycle status (`deviceStatus`) isn't active.
+	//   - `offline`: The device isn't reachable, so it can't accept
+	//     transactions. Either the device isn't active, or it's active
+	//     (`deviceStatus` of `1`) but disconnected or sleeping and has stopped
+	//     communicating with Payabli.
 	//
 	// Check this field before you send a transaction to a device.
 	OperationalStatus DeviceQueryRecordOperationalStatus `json:"operationalStatus" url:"operationalStatus"`
-	// Operating system of the device.
+	// Operating system of the device, as an integer.
+	//
+	// - `0`: None
+	// - `1`: iOS
+	// - `2`: Android
 	DeviceOs *int `json:"deviceOs,omitempty" url:"deviceOs,omitempty"`
 	// MAC address of the device.
 	MacAddress *string `json:"macAddress,omitempty" url:"macAddress,omitempty"`
@@ -7646,9 +8548,9 @@ type DeviceQueryRecord struct {
 	ParentOrgName *string `json:"parentOrgName,omitempty" url:"parentOrgName,omitempty"`
 	// URL of the parent organization's logo, when available.
 	ParentOrgLogo *string `json:"parentOrgLogo,omitempty" url:"parentOrgLogo,omitempty"`
-	// Total number of transactions processed by this device.
+	// Total number of approved transactions processed by this device.
 	TransactionCount int `json:"transactionCount" url:"transactionCount"`
-	// Total volume processed by this device, as the sum of net transaction amounts.
+	// Total volume processed by this device, as the sum of net amounts of approved transactions.
 	VolumeProcessed float64 `json:"volumeProcessed" url:"volumeProcessed"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
@@ -8151,14 +9053,16 @@ func (d *DeviceQueryRecord) String() string {
 // Shows whether the device can accept a transaction now. The value
 // reflects the device's state when you send the query.
 //
-//   - `online`: The device is active and isn't running a command. It can
-//     accept a transaction.
+//   - `online`: The device is active, connected, and reachable. It isn't
+//     running a command and can accept a transaction.
 //   - `busy`: The device is running a command that's pending, dispatched,
 //     or processing, and the command hasn't expired. A new transaction sent
 //     to the device fails with error `E7069` (Device busy). Wait for the
 //     command to finish or expire, then query the device again.
-//   - `offline`: The device isn't active, so it can't accept transactions.
-//     Its lifecycle status (`deviceStatus`) isn't active.
+//   - `offline`: The device isn't reachable, so it can't accept
+//     transactions. Either the device isn't active, or it's active
+//     (`deviceStatus` of `1`) but disconnected or sleeping and has stopped
+//     communicating with Payabli.
 //
 // Check this field before you send a transaction to a device.
 type DeviceQueryRecordOperationalStatus string
@@ -12730,6 +13634,107 @@ func (q *QueryCustomerResponse) String() string {
 	return fmt.Sprintf("%#v", q)
 }
 
+// Response body for queries about device orders.
+var (
+	queryDeviceOrderResponseFieldSummary = big.NewInt(1 << 0)
+	queryDeviceOrderResponseFieldRecords = big.NewInt(1 << 1)
+)
+
+type QueryDeviceOrderResponse struct {
+	Summary *QuerySummary             `json:"Summary" url:"Summary"`
+	Records []*DeviceOrderQueryRecord `json:"Records" url:"Records"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (q *QueryDeviceOrderResponse) GetSummary() *QuerySummary {
+	if q == nil {
+		return nil
+	}
+	return q.Summary
+}
+
+func (q *QueryDeviceOrderResponse) GetRecords() []*DeviceOrderQueryRecord {
+	if q == nil {
+		return nil
+	}
+	return q.Records
+}
+
+func (q *QueryDeviceOrderResponse) GetExtraProperties() map[string]interface{} {
+	if q == nil {
+		return nil
+	}
+	return q.extraProperties
+}
+
+func (q *QueryDeviceOrderResponse) require(field *big.Int) {
+	if q.explicitFields == nil {
+		q.explicitFields = big.NewInt(0)
+	}
+	q.explicitFields.Or(q.explicitFields, field)
+}
+
+// SetSummary sets the Summary field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (q *QueryDeviceOrderResponse) SetSummary(summary *QuerySummary) {
+	q.Summary = summary
+	q.require(queryDeviceOrderResponseFieldSummary)
+}
+
+// SetRecords sets the Records field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (q *QueryDeviceOrderResponse) SetRecords(records []*DeviceOrderQueryRecord) {
+	q.Records = records
+	q.require(queryDeviceOrderResponseFieldRecords)
+}
+
+func (q *QueryDeviceOrderResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler QueryDeviceOrderResponse
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*q = QueryDeviceOrderResponse(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *q)
+	if err != nil {
+		return err
+	}
+	q.extraProperties = extraProperties
+	q.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (q *QueryDeviceOrderResponse) MarshalJSON() ([]byte, error) {
+	type embed QueryDeviceOrderResponse
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*q),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, q.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (q *QueryDeviceOrderResponse) String() string {
+	if q == nil {
+		return "<nil>"
+	}
+	if len(q.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(q.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(q); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", q)
+}
+
 // Response body for queries about cloud devices.
 var (
 	queryDeviceResponseFieldSummary = big.NewInt(1 << 0)
@@ -16562,14 +17567,15 @@ var (
 
 type QueryResponseSettlementsRecordsItem struct {
 	// The batch amount.
-	BatchAmount         *float64                   `json:"BatchAmount,omitempty" url:"BatchAmount,omitempty"`
-	BatchNumber         *BatchNumber               `json:"BatchNumber,omitempty" url:"BatchNumber,omitempty"`
-	Category            *Category                  `json:"Category,omitempty" url:"Category,omitempty"`
-	CreatedAt           *CreatedAt                 `json:"CreatedAt,omitempty" url:"CreatedAt,omitempty"`
-	Customer            *QueryTransactionPayorData `json:"Customer,omitempty" url:"Customer,omitempty"`
-	DepositDate         *DepositDate               `json:"DepositDate,omitempty" url:"DepositDate,omitempty"`
-	ExpectedDepositDate *ExpectedDepositDate       `json:"ExpectedDepositDate,omitempty" url:"ExpectedDepositDate,omitempty"`
-	ExternalPaypointId  *ExternalPaypointId        `json:"externalPaypointID,omitempty" url:"externalPaypointID,omitempty"`
+	BatchAmount *float64                   `json:"BatchAmount,omitempty" url:"BatchAmount,omitempty"`
+	BatchNumber *BatchNumber               `json:"BatchNumber,omitempty" url:"BatchNumber,omitempty"`
+	Category    *Category                  `json:"Category,omitempty" url:"Category,omitempty"`
+	CreatedAt   *CreatedAt                 `json:"CreatedAt,omitempty" url:"CreatedAt,omitempty"`
+	Customer    *QueryTransactionPayorData `json:"Customer,omitempty" url:"Customer,omitempty"`
+	// The date the transaction's funds were deposited. For a payment that was held and then released, this is the deposit date of the batch it's funded in, not its original batch. The payment's `BatchNumber` doesn't change. While a payment is held, `DepositDate` is `null`. See [Held and released payments](/guides/pay-in-batches-funding-overview#held-and-released-payments).
+	DepositDate         *DepositDate         `json:"DepositDate,omitempty" url:"DepositDate,omitempty"`
+	ExpectedDepositDate *ExpectedDepositDate `json:"ExpectedDepositDate,omitempty" url:"ExpectedDepositDate,omitempty"`
+	ExternalPaypointId  *ExternalPaypointId  `json:"externalPaypointID,omitempty" url:"externalPaypointID,omitempty"`
 	// Internal identifier used for processing.
 	GatewayTransId *string   `json:"GatewayTransId,omitempty" url:"GatewayTransId,omitempty"`
 	Id             *int      `json:"Id,omitempty" url:"Id,omitempty"`
@@ -26214,7 +27220,7 @@ type VCardRecord struct {
 	CardNumber *string `json:"cardNumber,omitempty" url:"cardNumber,omitempty"`
 	// The vCard CVC number.
 	Cvc *string `json:"cvc,omitempty" url:"cvc,omitempty"`
-	// Expiration date in format YYYY-MM-DD. The minimum time to expire is 3 months, maximum is 3 years. If not provided, the default is 6 months.
+	// Expiration date in format YYYY-MM-DD.
 	ExpirationDate *string `json:"expirationDate,omitempty" url:"expirationDate,omitempty"`
 	Status         *string `json:"status,omitempty" url:"status,omitempty"`
 	// The vCard amount.
