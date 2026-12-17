@@ -12120,12 +12120,11 @@ func (n NotificationContentReportName) Ptr() *NotificationContentReportName {
 type NotificationId = int64
 
 var (
-	odpSetupFieldAllowAch                = big.NewInt(1 << 0)
-	odpSetupFieldAllowChecks             = big.NewInt(1 << 1)
-	odpSetupFieldAllowVCard              = big.NewInt(1 << 2)
-	odpSetupFieldProcessingRegion        = big.NewInt(1 << 3)
-	odpSetupFieldProcessor               = big.NewInt(1 << 4)
-	odpSetupFieldIssuerNetworkSettingsId = big.NewInt(1 << 5)
+	odpSetupFieldAllowAch         = big.NewInt(1 << 0)
+	odpSetupFieldAllowChecks      = big.NewInt(1 << 1)
+	odpSetupFieldAllowVCard       = big.NewInt(1 << 2)
+	odpSetupFieldProcessingRegion = big.NewInt(1 << 3)
+	odpSetupFieldProcessor        = big.NewInt(1 << 4)
 )
 
 type OdpSetup struct {
@@ -12139,8 +12138,6 @@ type OdpSetup struct {
 	ProcessingRegion *OdpSetupProcessingRegion `json:"processing_region,omitempty" url:"processing_region,omitempty"`
 	// Payment processor identifier
 	Processor *string `json:"processor,omitempty" url:"processor,omitempty"`
-	// Reference ID for the program enabled for ODP issuance
-	IssuerNetworkSettingsId *string `json:"issuerNetworkSettingsId,omitempty" url:"issuerNetworkSettingsId,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -12182,13 +12179,6 @@ func (o *OdpSetup) GetProcessor() *string {
 		return nil
 	}
 	return o.Processor
-}
-
-func (o *OdpSetup) GetIssuerNetworkSettingsId() *string {
-	if o == nil {
-		return nil
-	}
-	return o.IssuerNetworkSettingsId
 }
 
 func (o *OdpSetup) GetExtraProperties() map[string]interface{} {
@@ -12238,13 +12228,6 @@ func (o *OdpSetup) SetProcessingRegion(processingRegion *OdpSetupProcessingRegio
 func (o *OdpSetup) SetProcessor(processor *string) {
 	o.Processor = processor
 	o.require(odpSetupFieldProcessor)
-}
-
-// SetIssuerNetworkSettingsId sets the IssuerNetworkSettingsId field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (o *OdpSetup) SetIssuerNetworkSettingsId(issuerNetworkSettingsId *string) {
-	o.IssuerNetworkSettingsId = issuerNetworkSettingsId
-	o.require(odpSetupFieldIssuerNetworkSettingsId)
 }
 
 func (o *OdpSetup) UnmarshalJSON(data []byte) error {
@@ -23865,160 +23848,6 @@ func (s *Services) String() string {
 	return fmt.Sprintf("%#v", s)
 }
 
-// Problem details for a request that failed authentication or authorization, following RFC 7807.
-var (
-	sessionProblemDetailsFieldType     = big.NewInt(1 << 0)
-	sessionProblemDetailsFieldTitle    = big.NewInt(1 << 1)
-	sessionProblemDetailsFieldStatus   = big.NewInt(1 << 2)
-	sessionProblemDetailsFieldDetail   = big.NewInt(1 << 3)
-	sessionProblemDetailsFieldInstance = big.NewInt(1 << 4)
-)
-
-type SessionProblemDetails struct {
-	// A URI identifying the problem type.
-	Type *string `json:"type,omitempty" url:"type,omitempty"`
-	// A short, human-readable summary of the problem.
-	Title *string `json:"title,omitempty" url:"title,omitempty"`
-	// The HTTP status code.
-	Status *int `json:"status,omitempty" url:"status,omitempty"`
-	// A human-readable explanation specific to this occurrence of the problem.
-	Detail *string `json:"detail,omitempty" url:"detail,omitempty"`
-	// A URI identifying the specific occurrence of the problem.
-	Instance *string `json:"instance,omitempty" url:"instance,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (s *SessionProblemDetails) GetType() *string {
-	if s == nil {
-		return nil
-	}
-	return s.Type
-}
-
-func (s *SessionProblemDetails) GetTitle() *string {
-	if s == nil {
-		return nil
-	}
-	return s.Title
-}
-
-func (s *SessionProblemDetails) GetStatus() *int {
-	if s == nil {
-		return nil
-	}
-	return s.Status
-}
-
-func (s *SessionProblemDetails) GetDetail() *string {
-	if s == nil {
-		return nil
-	}
-	return s.Detail
-}
-
-func (s *SessionProblemDetails) GetInstance() *string {
-	if s == nil {
-		return nil
-	}
-	return s.Instance
-}
-
-func (s *SessionProblemDetails) GetExtraProperties() map[string]interface{} {
-	if s == nil {
-		return nil
-	}
-	return s.extraProperties
-}
-
-func (s *SessionProblemDetails) require(field *big.Int) {
-	if s.explicitFields == nil {
-		s.explicitFields = big.NewInt(0)
-	}
-	s.explicitFields.Or(s.explicitFields, field)
-}
-
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (s *SessionProblemDetails) SetType(type_ *string) {
-	s.Type = type_
-	s.require(sessionProblemDetailsFieldType)
-}
-
-// SetTitle sets the Title field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (s *SessionProblemDetails) SetTitle(title *string) {
-	s.Title = title
-	s.require(sessionProblemDetailsFieldTitle)
-}
-
-// SetStatus sets the Status field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (s *SessionProblemDetails) SetStatus(status *int) {
-	s.Status = status
-	s.require(sessionProblemDetailsFieldStatus)
-}
-
-// SetDetail sets the Detail field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (s *SessionProblemDetails) SetDetail(detail *string) {
-	s.Detail = detail
-	s.require(sessionProblemDetailsFieldDetail)
-}
-
-// SetInstance sets the Instance field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (s *SessionProblemDetails) SetInstance(instance *string) {
-	s.Instance = instance
-	s.require(sessionProblemDetailsFieldInstance)
-}
-
-func (s *SessionProblemDetails) UnmarshalJSON(data []byte) error {
-	type unmarshaler SessionProblemDetails
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*s = SessionProblemDetails(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *s)
-	if err != nil {
-		return err
-	}
-	s.extraProperties = extraProperties
-	s.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (s *SessionProblemDetails) MarshalJSON() ([]byte, error) {
-	type embed SessionProblemDetails
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*s),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, s.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (s *SessionProblemDetails) String() string {
-	if s == nil {
-		return "<nil>"
-	}
-	if len(s.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(s); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", s)
-}
-
 // Problem details for a request body that couldn't be read, such as one
 // with an unknown field or a value of the wrong type. Follows RFC 9110.
 var (
@@ -27046,6 +26875,357 @@ func NewTypeAccountFromString(s string) (TypeAccount, error) {
 
 func (t TypeAccount) Ptr() *TypeAccount {
 	return &t
+}
+
+// Body of a `401` response. Which fields it has depends on why the
+// request failed. A request with no credentials, or with an invalid or
+// expired OAuth access token, gets a `401` with no body.
+var (
+	unauthorizedErrorBodyFieldExplanation    = big.NewInt(1 << 0)
+	unauthorizedErrorBodyFieldTodoAction     = big.NewInt(1 << 1)
+	unauthorizedErrorBodyFieldReferenceId    = big.NewInt(1 << 2)
+	unauthorizedErrorBodyFieldResponseCode   = big.NewInt(1 << 3)
+	unauthorizedErrorBodyFieldPageIdentifier = big.NewInt(1 << 4)
+	unauthorizedErrorBodyFieldRoomId         = big.NewInt(1 << 5)
+	unauthorizedErrorBodyFieldIsSuccess      = big.NewInt(1 << 6)
+	unauthorizedErrorBodyFieldResponseText   = big.NewInt(1 << 7)
+	unauthorizedErrorBodyFieldResponseData   = big.NewInt(1 << 8)
+)
+
+type UnauthorizedErrorBody struct {
+	// Returned when the API token in the `requestToken` header isn't
+	// valid. Always `Unauthorized`.
+	Explanation *string `json:"explanation,omitempty" url:"explanation,omitempty"`
+	// Returned when the API token in the `requestToken` header isn't
+	// valid. Tells you to send a valid API token.
+	TodoAction *string `json:"todoAction,omitempty" url:"todoAction,omitempty"`
+	// Returned when the API token in the `requestToken` header isn't
+	// valid. Always `null`.
+	ReferenceId *string `json:"referenceId,omitempty" url:"referenceId,omitempty"`
+	// Returned when the credentials are valid but the request is outside
+	// the token's scope. Always `9001`. See
+	// [Access scope](/developers/authentication#access-scope).
+	ResponseCode *int `json:"responseCode,omitempty" url:"responseCode,omitempty"`
+	// Returned with `responseCode`. Always `null`.
+	PageIdentifier *string `json:"pageIdentifier,omitempty" url:"pageIdentifier,omitempty"`
+	// Returned with `responseCode`. Always `0`.
+	RoomId *int64 `json:"roomId,omitempty" url:"roomId,omitempty"`
+	// Returned with `responseCode`. Always `false`.
+	IsSuccess *bool `json:"isSuccess,omitempty" url:"isSuccess,omitempty"`
+	// Returned with `responseCode`, where it's `Error` or an empty string.
+	// Some endpoints return only this field, with the value
+	// `Invalid Authorization Token`.
+	ResponseText *string `json:"responseText,omitempty" url:"responseText,omitempty"`
+	// Returned with `responseCode`. Describes the error.
+	ResponseData *UnauthorizedErrorBodyResponseData `json:"responseData,omitempty" url:"responseData,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (u *UnauthorizedErrorBody) GetExplanation() *string {
+	if u == nil {
+		return nil
+	}
+	return u.Explanation
+}
+
+func (u *UnauthorizedErrorBody) GetTodoAction() *string {
+	if u == nil {
+		return nil
+	}
+	return u.TodoAction
+}
+
+func (u *UnauthorizedErrorBody) GetReferenceId() *string {
+	if u == nil {
+		return nil
+	}
+	return u.ReferenceId
+}
+
+func (u *UnauthorizedErrorBody) GetResponseCode() *int {
+	if u == nil {
+		return nil
+	}
+	return u.ResponseCode
+}
+
+func (u *UnauthorizedErrorBody) GetPageIdentifier() *string {
+	if u == nil {
+		return nil
+	}
+	return u.PageIdentifier
+}
+
+func (u *UnauthorizedErrorBody) GetRoomId() *int64 {
+	if u == nil {
+		return nil
+	}
+	return u.RoomId
+}
+
+func (u *UnauthorizedErrorBody) GetIsSuccess() *bool {
+	if u == nil {
+		return nil
+	}
+	return u.IsSuccess
+}
+
+func (u *UnauthorizedErrorBody) GetResponseText() *string {
+	if u == nil {
+		return nil
+	}
+	return u.ResponseText
+}
+
+func (u *UnauthorizedErrorBody) GetResponseData() *UnauthorizedErrorBodyResponseData {
+	if u == nil {
+		return nil
+	}
+	return u.ResponseData
+}
+
+func (u *UnauthorizedErrorBody) GetExtraProperties() map[string]interface{} {
+	if u == nil {
+		return nil
+	}
+	return u.extraProperties
+}
+
+func (u *UnauthorizedErrorBody) require(field *big.Int) {
+	if u.explicitFields == nil {
+		u.explicitFields = big.NewInt(0)
+	}
+	u.explicitFields.Or(u.explicitFields, field)
+}
+
+// SetExplanation sets the Explanation field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetExplanation(explanation *string) {
+	u.Explanation = explanation
+	u.require(unauthorizedErrorBodyFieldExplanation)
+}
+
+// SetTodoAction sets the TodoAction field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetTodoAction(todoAction *string) {
+	u.TodoAction = todoAction
+	u.require(unauthorizedErrorBodyFieldTodoAction)
+}
+
+// SetReferenceId sets the ReferenceId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetReferenceId(referenceId *string) {
+	u.ReferenceId = referenceId
+	u.require(unauthorizedErrorBodyFieldReferenceId)
+}
+
+// SetResponseCode sets the ResponseCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetResponseCode(responseCode *int) {
+	u.ResponseCode = responseCode
+	u.require(unauthorizedErrorBodyFieldResponseCode)
+}
+
+// SetPageIdentifier sets the PageIdentifier field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetPageIdentifier(pageIdentifier *string) {
+	u.PageIdentifier = pageIdentifier
+	u.require(unauthorizedErrorBodyFieldPageIdentifier)
+}
+
+// SetRoomId sets the RoomId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetRoomId(roomId *int64) {
+	u.RoomId = roomId
+	u.require(unauthorizedErrorBodyFieldRoomId)
+}
+
+// SetIsSuccess sets the IsSuccess field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetIsSuccess(isSuccess *bool) {
+	u.IsSuccess = isSuccess
+	u.require(unauthorizedErrorBodyFieldIsSuccess)
+}
+
+// SetResponseText sets the ResponseText field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetResponseText(responseText *string) {
+	u.ResponseText = responseText
+	u.require(unauthorizedErrorBodyFieldResponseText)
+}
+
+// SetResponseData sets the ResponseData field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBody) SetResponseData(responseData *UnauthorizedErrorBodyResponseData) {
+	u.ResponseData = responseData
+	u.require(unauthorizedErrorBodyFieldResponseData)
+}
+
+func (u *UnauthorizedErrorBody) UnmarshalJSON(data []byte) error {
+	type unmarshaler UnauthorizedErrorBody
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*u = UnauthorizedErrorBody(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *u)
+	if err != nil {
+		return err
+	}
+	u.extraProperties = extraProperties
+	u.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (u *UnauthorizedErrorBody) MarshalJSON() ([]byte, error) {
+	type embed UnauthorizedErrorBody
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*u),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, u.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (u *UnauthorizedErrorBody) String() string {
+	if u == nil {
+		return "<nil>"
+	}
+	if len(u.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(u.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(u); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", u)
+}
+
+// Returned with `responseCode`. Describes the error.
+var (
+	unauthorizedErrorBodyResponseDataFieldExplanation = big.NewInt(1 << 0)
+	unauthorizedErrorBodyResponseDataFieldTodoAction  = big.NewInt(1 << 1)
+	unauthorizedErrorBodyResponseDataFieldReferenceId = big.NewInt(1 << 2)
+)
+
+type UnauthorizedErrorBodyResponseData struct {
+	// What went wrong.
+	Explanation *string `json:"explanation,omitempty" url:"explanation,omitempty"`
+	// How to fix it.
+	TodoAction *string `json:"todoAction,omitempty" url:"todoAction,omitempty"`
+	// Always `null`.
+	ReferenceId *string `json:"referenceId,omitempty" url:"referenceId,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (u *UnauthorizedErrorBodyResponseData) GetExplanation() *string {
+	if u == nil {
+		return nil
+	}
+	return u.Explanation
+}
+
+func (u *UnauthorizedErrorBodyResponseData) GetTodoAction() *string {
+	if u == nil {
+		return nil
+	}
+	return u.TodoAction
+}
+
+func (u *UnauthorizedErrorBodyResponseData) GetReferenceId() *string {
+	if u == nil {
+		return nil
+	}
+	return u.ReferenceId
+}
+
+func (u *UnauthorizedErrorBodyResponseData) GetExtraProperties() map[string]interface{} {
+	if u == nil {
+		return nil
+	}
+	return u.extraProperties
+}
+
+func (u *UnauthorizedErrorBodyResponseData) require(field *big.Int) {
+	if u.explicitFields == nil {
+		u.explicitFields = big.NewInt(0)
+	}
+	u.explicitFields.Or(u.explicitFields, field)
+}
+
+// SetExplanation sets the Explanation field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBodyResponseData) SetExplanation(explanation *string) {
+	u.Explanation = explanation
+	u.require(unauthorizedErrorBodyResponseDataFieldExplanation)
+}
+
+// SetTodoAction sets the TodoAction field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBodyResponseData) SetTodoAction(todoAction *string) {
+	u.TodoAction = todoAction
+	u.require(unauthorizedErrorBodyResponseDataFieldTodoAction)
+}
+
+// SetReferenceId sets the ReferenceId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (u *UnauthorizedErrorBodyResponseData) SetReferenceId(referenceId *string) {
+	u.ReferenceId = referenceId
+	u.require(unauthorizedErrorBodyResponseDataFieldReferenceId)
+}
+
+func (u *UnauthorizedErrorBodyResponseData) UnmarshalJSON(data []byte) error {
+	type unmarshaler UnauthorizedErrorBodyResponseData
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*u = UnauthorizedErrorBodyResponseData(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *u)
+	if err != nil {
+		return err
+	}
+	u.extraProperties = extraProperties
+	u.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (u *UnauthorizedErrorBodyResponseData) MarshalJSON() ([]byte, error) {
+	type embed UnauthorizedErrorBodyResponseData
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*u),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, u.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (u *UnauthorizedErrorBodyResponseData) String() string {
+	if u == nil {
+		return "<nil>"
+	}
+	if len(u.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(u.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(u); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", u)
 }
 
 var (

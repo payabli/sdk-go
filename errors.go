@@ -55,7 +55,7 @@ func (c *ConflictError) Unwrap() error {
 	return c.APIError
 }
 
-// Insufficient permissions to initialize session.
+// The credentials don't have permission for this request.
 type ForbiddenError struct {
 	*core.APIError
 	Body any
@@ -200,14 +200,25 @@ func (t *TooManyRequestsError) Unwrap() error {
 	return t.APIError
 }
 
-// Unauthorized request.
+// The request isn't authenticated, or the credentials can't access what
+// the request refers to. What comes back depends on the cause:
+//
+//   - **No credentials, or an invalid or expired OAuth access token:** no
+//     body. The `WWW-Authenticate` header describes the problem.
+//   - **Invalid API token in the `requestToken` header:** a body with
+//     `explanation`, `todoAction`, and `referenceId`.
+//   - **Valid credentials, but the request is outside the token's scope:**
+//     a body with response code `9001`. The get customer endpoint instead
+//     returns only `responseText`, with the value
+//     `Invalid Authorization Token`. See
+//     [Access scope](/developers/authentication#access-scope).
 type UnauthorizedError struct {
 	*core.APIError
-	Body any
+	Body *UnauthorizedErrorBody
 }
 
 func (u *UnauthorizedError) UnmarshalJSON(data []byte) error {
-	var body any
+	var body *UnauthorizedErrorBody
 	if err := json.Unmarshal(data, &body); err != nil {
 		return err
 	}
