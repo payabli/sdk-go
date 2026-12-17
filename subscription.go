@@ -176,7 +176,10 @@ type RequestUpdateSchedule struct {
 	PaymentDetails *PaymentDetail `json:"paymentDetails,omitempty" url:"-"`
 	// Object describing the schedule for subscription
 	ScheduleDetails *ScheduleDetail `json:"scheduleDetails,omitempty" url:"-"`
-	SetPause        *SetPause       `json:"setPause,omitempty" url:"-"`
+	// Send `true` to pause the subscription. No payments are processed while it's paused.
+	//
+	// Any update that doesn't send `setPause: true` resumes a paused subscription, including an update that only changes the payment method. When you resume a subscription without `scheduleDetails` and its `NextDate` is today or earlier, Payabli moves `NextDate` forward by whole cycles until it's after today (UTC). The skipped cycles aren't charged. Each one reduces `LeftCycles`, and `EndDate` doesn't change. If no cycle is left before `EndDate`, the request fails with `400 Bad Request` and the subscription stays paused. The `responseData.explanation` is `Subscription has no remaining cycles. Send scheduleDetails with a new schedule to resume it.`
+	SetPause *SetPause `json:"setPause,omitempty" url:"-"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`

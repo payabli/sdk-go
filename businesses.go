@@ -11,143 +11,6 @@ import (
 )
 
 var (
-	createBusinessAddressRequestFieldType             = big.NewInt(1 << 0)
-	createBusinessAddressRequestFieldLocation         = big.NewInt(1 << 1)
-	createBusinessAddressRequestFieldAddressLine1     = big.NewInt(1 << 2)
-	createBusinessAddressRequestFieldAddressLine2     = big.NewInt(1 << 3)
-	createBusinessAddressRequestFieldCityLocality     = big.NewInt(1 << 4)
-	createBusinessAddressRequestFieldStateProvince    = big.NewInt(1 << 5)
-	createBusinessAddressRequestFieldPostalCode       = big.NewInt(1 << 6)
-	createBusinessAddressRequestFieldCountry          = big.NewInt(1 << 7)
-	createBusinessAddressRequestFieldFloor            = big.NewInt(1 << 8)
-	createBusinessAddressRequestFieldSuiteApartNumber = big.NewInt(1 << 9)
-)
-
-type CreateBusinessAddressRequest struct {
-	// The address role.
-	Type AddressType `json:"type" url:"-"`
-	// The physical use of the address.
-	Location *BusinessAddressLocation `json:"location,omitempty" url:"-"`
-	// The first line of the street address.
-	AddressLine1 string `json:"addressLine1" url:"-"`
-	// The second line of the street address.
-	AddressLine2 *string `json:"addressLine2,omitempty" url:"-"`
-	// The city or locality.
-	CityLocality string `json:"cityLocality" url:"-"`
-	// The state or province.
-	StateProvince string `json:"stateProvince" url:"-"`
-	// The postal or ZIP code.
-	PostalCode string `json:"postalCode" url:"-"`
-	// The two-character ISO country code.
-	Country string `json:"country" url:"-"`
-	// The floor, if applicable.
-	Floor *string `json:"floor,omitempty" url:"-"`
-	// The suite or apartment number, if applicable.
-	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"-"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-}
-
-func (c *CreateBusinessAddressRequest) require(field *big.Int) {
-	if c.explicitFields == nil {
-		c.explicitFields = big.NewInt(0)
-	}
-	c.explicitFields.Or(c.explicitFields, field)
-}
-
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetType(type_ AddressType) {
-	c.Type = type_
-	c.require(createBusinessAddressRequestFieldType)
-}
-
-// SetLocation sets the Location field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetLocation(location *BusinessAddressLocation) {
-	c.Location = location
-	c.require(createBusinessAddressRequestFieldLocation)
-}
-
-// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetAddressLine1(addressLine1 string) {
-	c.AddressLine1 = addressLine1
-	c.require(createBusinessAddressRequestFieldAddressLine1)
-}
-
-// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetAddressLine2(addressLine2 *string) {
-	c.AddressLine2 = addressLine2
-	c.require(createBusinessAddressRequestFieldAddressLine2)
-}
-
-// SetCityLocality sets the CityLocality field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetCityLocality(cityLocality string) {
-	c.CityLocality = cityLocality
-	c.require(createBusinessAddressRequestFieldCityLocality)
-}
-
-// SetStateProvince sets the StateProvince field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetStateProvince(stateProvince string) {
-	c.StateProvince = stateProvince
-	c.require(createBusinessAddressRequestFieldStateProvince)
-}
-
-// SetPostalCode sets the PostalCode field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetPostalCode(postalCode string) {
-	c.PostalCode = postalCode
-	c.require(createBusinessAddressRequestFieldPostalCode)
-}
-
-// SetCountry sets the Country field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetCountry(country string) {
-	c.Country = country
-	c.require(createBusinessAddressRequestFieldCountry)
-}
-
-// SetFloor sets the Floor field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetFloor(floor *string) {
-	c.Floor = floor
-	c.require(createBusinessAddressRequestFieldFloor)
-}
-
-// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessAddressRequest) SetSuiteApartNumber(suiteApartNumber *string) {
-	c.SuiteApartNumber = suiteApartNumber
-	c.require(createBusinessAddressRequestFieldSuiteApartNumber)
-}
-
-func (c *CreateBusinessAddressRequest) UnmarshalJSON(data []byte) error {
-	type unmarshaler CreateBusinessAddressRequest
-	var body unmarshaler
-	if err := json.Unmarshal(data, &body); err != nil {
-		return err
-	}
-	*c = CreateBusinessAddressRequest(body)
-	return nil
-}
-
-func (c *CreateBusinessAddressRequest) MarshalJSON() ([]byte, error) {
-	type embed CreateBusinessAddressRequest
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*c),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, c.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-var (
 	deactivateBusinessRequestFieldReason = big.NewInt(1 << 0)
 )
 
@@ -472,7 +335,7 @@ var (
 	updateBusinessRequestFieldPhone                   = big.NewInt(1 << 13)
 	updateBusinessRequestFieldEmails                  = big.NewInt(1 << 14)
 	updateBusinessRequestFieldOperatingSeasons        = big.NewInt(1 << 15)
-	updateBusinessRequestFieldAddressDetails          = big.NewInt(1 << 16)
+	updateBusinessRequestFieldLegalAddress            = big.NewInt(1 << 16)
 	updateBusinessRequestFieldPaymentMethods          = big.NewInt(1 << 17)
 	updateBusinessRequestFieldCustomData              = big.NewInt(1 << 18)
 	updateBusinessRequestFieldIsForeignOwned          = big.NewInt(1 << 19)
@@ -517,11 +380,11 @@ type UpdateBusinessRequest struct {
 	Emails []string `json:"emails,omitempty" url:"-"`
 	// The seasons the business operates in. Values are case-insensitive on input and returned capitalized.
 	OperatingSeasons []UpdateBusinessRequestOperatingSeasonsItem `json:"operatingSeasons,omitempty" url:"-"`
-	// A non-empty `addressDetails` is rejected on update. Manage a business's
-	// addresses through the `/v2/businesses/{businessReference}/addresses`
-	// endpoints instead. An omitted field or an empty array is accepted as
-	// "no address change requested."
-	AddressDetails []*BusinessAddress `json:"addressDetails,omitempty" url:"-"`
+	// Changes to the business's legal address. Send only the parts you
+	// want to change, and Payabli merges them over the stored legal
+	// address. A request that sends `addressDetails` returns `400`. An
+	// explicit `"addressDetails": null` is accepted.
+	LegalAddress *LegalAddressUpdate `json:"legalAddress,omitempty" url:"-"`
 	// The bank accounts and cards attached to the business.
 	PaymentMethods []*BusinessPaymentMethod `json:"paymentMethods,omitempty" url:"-"`
 	// Key-value data to merge into the business's stored `customData`.
@@ -676,11 +539,11 @@ func (u *UpdateBusinessRequest) SetOperatingSeasons(operatingSeasons []UpdateBus
 	u.require(updateBusinessRequestFieldOperatingSeasons)
 }
 
-// SetAddressDetails sets the AddressDetails field and marks it as non-optional;
+// SetLegalAddress sets the LegalAddress field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessRequest) SetAddressDetails(addressDetails []*BusinessAddress) {
-	u.AddressDetails = addressDetails
-	u.require(updateBusinessRequestFieldAddressDetails)
+func (u *UpdateBusinessRequest) SetLegalAddress(legalAddress *LegalAddressUpdate) {
+	u.LegalAddress = legalAddress
+	u.require(updateBusinessRequestFieldLegalAddress)
 }
 
 // SetPaymentMethods sets the PaymentMethods field and marks it as non-optional;
@@ -764,143 +627,6 @@ func (u *UpdateBusinessRequest) MarshalJSON() ([]byte, error) {
 	}{
 		embed:           embed(*u),
 		EstablishedDate: internal.NewOptionalDateTime(u.EstablishedDate),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, u.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-var (
-	updateBusinessAddressRequestFieldType             = big.NewInt(1 << 0)
-	updateBusinessAddressRequestFieldLocation         = big.NewInt(1 << 1)
-	updateBusinessAddressRequestFieldAddressLine1     = big.NewInt(1 << 2)
-	updateBusinessAddressRequestFieldAddressLine2     = big.NewInt(1 << 3)
-	updateBusinessAddressRequestFieldCityLocality     = big.NewInt(1 << 4)
-	updateBusinessAddressRequestFieldStateProvince    = big.NewInt(1 << 5)
-	updateBusinessAddressRequestFieldPostalCode       = big.NewInt(1 << 6)
-	updateBusinessAddressRequestFieldCountry          = big.NewInt(1 << 7)
-	updateBusinessAddressRequestFieldFloor            = big.NewInt(1 << 8)
-	updateBusinessAddressRequestFieldSuiteApartNumber = big.NewInt(1 << 9)
-)
-
-type UpdateBusinessAddressRequest struct {
-	// The address role.
-	Type *AddressType `json:"type,omitempty" url:"-"`
-	// The physical use of the address.
-	Location *BusinessAddressLocation `json:"location,omitempty" url:"-"`
-	// The first line of the street address.
-	AddressLine1 *string `json:"addressLine1,omitempty" url:"-"`
-	// The second line of the street address.
-	AddressLine2 *string `json:"addressLine2,omitempty" url:"-"`
-	// The city or locality.
-	CityLocality *string `json:"cityLocality,omitempty" url:"-"`
-	// The state or province.
-	StateProvince *string `json:"stateProvince,omitempty" url:"-"`
-	// The postal or ZIP code.
-	PostalCode *string `json:"postalCode,omitempty" url:"-"`
-	// The two-character ISO country code.
-	Country *string `json:"country,omitempty" url:"-"`
-	// The floor, if applicable.
-	Floor *string `json:"floor,omitempty" url:"-"`
-	// The suite or apartment number, if applicable.
-	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"-"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-}
-
-func (u *UpdateBusinessAddressRequest) require(field *big.Int) {
-	if u.explicitFields == nil {
-		u.explicitFields = big.NewInt(0)
-	}
-	u.explicitFields.Or(u.explicitFields, field)
-}
-
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetType(type_ *AddressType) {
-	u.Type = type_
-	u.require(updateBusinessAddressRequestFieldType)
-}
-
-// SetLocation sets the Location field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetLocation(location *BusinessAddressLocation) {
-	u.Location = location
-	u.require(updateBusinessAddressRequestFieldLocation)
-}
-
-// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetAddressLine1(addressLine1 *string) {
-	u.AddressLine1 = addressLine1
-	u.require(updateBusinessAddressRequestFieldAddressLine1)
-}
-
-// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetAddressLine2(addressLine2 *string) {
-	u.AddressLine2 = addressLine2
-	u.require(updateBusinessAddressRequestFieldAddressLine2)
-}
-
-// SetCityLocality sets the CityLocality field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetCityLocality(cityLocality *string) {
-	u.CityLocality = cityLocality
-	u.require(updateBusinessAddressRequestFieldCityLocality)
-}
-
-// SetStateProvince sets the StateProvince field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetStateProvince(stateProvince *string) {
-	u.StateProvince = stateProvince
-	u.require(updateBusinessAddressRequestFieldStateProvince)
-}
-
-// SetPostalCode sets the PostalCode field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetPostalCode(postalCode *string) {
-	u.PostalCode = postalCode
-	u.require(updateBusinessAddressRequestFieldPostalCode)
-}
-
-// SetCountry sets the Country field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetCountry(country *string) {
-	u.Country = country
-	u.require(updateBusinessAddressRequestFieldCountry)
-}
-
-// SetFloor sets the Floor field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetFloor(floor *string) {
-	u.Floor = floor
-	u.require(updateBusinessAddressRequestFieldFloor)
-}
-
-// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (u *UpdateBusinessAddressRequest) SetSuiteApartNumber(suiteApartNumber *string) {
-	u.SuiteApartNumber = suiteApartNumber
-	u.require(updateBusinessAddressRequestFieldSuiteApartNumber)
-}
-
-func (u *UpdateBusinessAddressRequest) UnmarshalJSON(data []byte) error {
-	type unmarshaler UpdateBusinessAddressRequest
-	var body unmarshaler
-	if err := json.Unmarshal(data, &body); err != nil {
-		return err
-	}
-	*u = UpdateBusinessAddressRequest(body)
-	return nil
-}
-
-func (u *UpdateBusinessAddressRequest) MarshalJSON() ([]byte, error) {
-	type embed UpdateBusinessAddressRequest
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*u),
 	}
 	explicitMarshaler := internal.HandleExplicitFields(marshaler, u.explicitFields)
 	return json.Marshal(explicitMarshaler)
@@ -1061,767 +787,6 @@ func (u *UpdateBusinessPersonRequest) MarshalJSON() ([]byte, error) {
 	return json.Marshal(explicitMarshaler)
 }
 
-// An address associated with a business.
-var (
-	businessAddressFieldType             = big.NewInt(1 << 0)
-	businessAddressFieldLocation         = big.NewInt(1 << 1)
-	businessAddressFieldAddressLine1     = big.NewInt(1 << 2)
-	businessAddressFieldAddressLine2     = big.NewInt(1 << 3)
-	businessAddressFieldCityLocality     = big.NewInt(1 << 4)
-	businessAddressFieldStateProvince    = big.NewInt(1 << 5)
-	businessAddressFieldPostalCode       = big.NewInt(1 << 6)
-	businessAddressFieldCountry          = big.NewInt(1 << 7)
-	businessAddressFieldFloor            = big.NewInt(1 << 8)
-	businessAddressFieldSuiteApartNumber = big.NewInt(1 << 9)
-)
-
-type BusinessAddress struct {
-	// The address role.
-	Type *AddressType `json:"type,omitempty" url:"type,omitempty"`
-	// The physical use of the address. Defaults to `other`.
-	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
-	// The first line of the street address.
-	AddressLine1 *string `json:"addressLine1,omitempty" url:"addressLine1,omitempty"`
-	// The second line of the street address.
-	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
-	// The city or locality.
-	CityLocality *string `json:"cityLocality,omitempty" url:"cityLocality,omitempty"`
-	// The state or province.
-	StateProvince *string `json:"stateProvince,omitempty" url:"stateProvince,omitempty"`
-	// The postal or ZIP code.
-	PostalCode *string `json:"postalCode,omitempty" url:"postalCode,omitempty"`
-	// The two-character ISO country code.
-	Country *string `json:"country,omitempty" url:"country,omitempty"`
-	// The floor, if applicable.
-	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
-	// The suite or apartment number, if applicable.
-	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddress) GetType() *AddressType {
-	if b == nil {
-		return nil
-	}
-	return b.Type
-}
-
-func (b *BusinessAddress) GetLocation() *BusinessAddressLocation {
-	if b == nil {
-		return nil
-	}
-	return b.Location
-}
-
-func (b *BusinessAddress) GetAddressLine1() *string {
-	if b == nil {
-		return nil
-	}
-	return b.AddressLine1
-}
-
-func (b *BusinessAddress) GetAddressLine2() *string {
-	if b == nil {
-		return nil
-	}
-	return b.AddressLine2
-}
-
-func (b *BusinessAddress) GetCityLocality() *string {
-	if b == nil {
-		return nil
-	}
-	return b.CityLocality
-}
-
-func (b *BusinessAddress) GetStateProvince() *string {
-	if b == nil {
-		return nil
-	}
-	return b.StateProvince
-}
-
-func (b *BusinessAddress) GetPostalCode() *string {
-	if b == nil {
-		return nil
-	}
-	return b.PostalCode
-}
-
-func (b *BusinessAddress) GetCountry() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Country
-}
-
-func (b *BusinessAddress) GetFloor() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Floor
-}
-
-func (b *BusinessAddress) GetSuiteApartNumber() *string {
-	if b == nil {
-		return nil
-	}
-	return b.SuiteApartNumber
-}
-
-func (b *BusinessAddress) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddress) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetType(type_ *AddressType) {
-	b.Type = type_
-	b.require(businessAddressFieldType)
-}
-
-// SetLocation sets the Location field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetLocation(location *BusinessAddressLocation) {
-	b.Location = location
-	b.require(businessAddressFieldLocation)
-}
-
-// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetAddressLine1(addressLine1 *string) {
-	b.AddressLine1 = addressLine1
-	b.require(businessAddressFieldAddressLine1)
-}
-
-// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetAddressLine2(addressLine2 *string) {
-	b.AddressLine2 = addressLine2
-	b.require(businessAddressFieldAddressLine2)
-}
-
-// SetCityLocality sets the CityLocality field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetCityLocality(cityLocality *string) {
-	b.CityLocality = cityLocality
-	b.require(businessAddressFieldCityLocality)
-}
-
-// SetStateProvince sets the StateProvince field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetStateProvince(stateProvince *string) {
-	b.StateProvince = stateProvince
-	b.require(businessAddressFieldStateProvince)
-}
-
-// SetPostalCode sets the PostalCode field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetPostalCode(postalCode *string) {
-	b.PostalCode = postalCode
-	b.require(businessAddressFieldPostalCode)
-}
-
-// SetCountry sets the Country field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetCountry(country *string) {
-	b.Country = country
-	b.require(businessAddressFieldCountry)
-}
-
-// SetFloor sets the Floor field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetFloor(floor *string) {
-	b.Floor = floor
-	b.require(businessAddressFieldFloor)
-}
-
-// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddress) SetSuiteApartNumber(suiteApartNumber *string) {
-	b.SuiteApartNumber = suiteApartNumber
-	b.require(businessAddressFieldSuiteApartNumber)
-}
-
-func (b *BusinessAddress) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddress
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*b = BusinessAddress(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddress) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddress
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*b),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddress) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
-// Standard boarding response envelope wrapping a removed business address.
-var (
-	businessAddressDeletedEnvelopeFieldSuccess = big.NewInt(1 << 0)
-	businessAddressDeletedEnvelopeFieldMessage = big.NewInt(1 << 1)
-	businessAddressDeletedEnvelopeFieldTraceId = big.NewInt(1 << 2)
-	businessAddressDeletedEnvelopeFieldData    = big.NewInt(1 << 3)
-)
-
-type BusinessAddressDeletedEnvelope struct {
-	// Whether the request succeeded.
-	Success bool `json:"success" url:"success"`
-	// A human-readable result message.
-	Message *string `json:"message,omitempty" url:"message,omitempty"`
-	// The trace identifier for the request, useful for support.
-	TraceId *string `json:"traceId,omitempty" url:"traceId,omitempty"`
-	// The removed business address.
-	Data *BusinessAddressDeletedResponse `json:"data,omitempty" url:"data,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddressDeletedEnvelope) GetSuccess() bool {
-	if b == nil {
-		return false
-	}
-	return b.Success
-}
-
-func (b *BusinessAddressDeletedEnvelope) GetMessage() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Message
-}
-
-func (b *BusinessAddressDeletedEnvelope) GetTraceId() *string {
-	if b == nil {
-		return nil
-	}
-	return b.TraceId
-}
-
-func (b *BusinessAddressDeletedEnvelope) GetData() *BusinessAddressDeletedResponse {
-	if b == nil {
-		return nil
-	}
-	return b.Data
-}
-
-func (b *BusinessAddressDeletedEnvelope) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddressDeletedEnvelope) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetSuccess sets the Success field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedEnvelope) SetSuccess(success bool) {
-	b.Success = success
-	b.require(businessAddressDeletedEnvelopeFieldSuccess)
-}
-
-// SetMessage sets the Message field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedEnvelope) SetMessage(message *string) {
-	b.Message = message
-	b.require(businessAddressDeletedEnvelopeFieldMessage)
-}
-
-// SetTraceId sets the TraceId field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedEnvelope) SetTraceId(traceId *string) {
-	b.TraceId = traceId
-	b.require(businessAddressDeletedEnvelopeFieldTraceId)
-}
-
-// SetData sets the Data field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedEnvelope) SetData(data *BusinessAddressDeletedResponse) {
-	b.Data = data
-	b.require(businessAddressDeletedEnvelopeFieldData)
-}
-
-func (b *BusinessAddressDeletedEnvelope) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddressDeletedEnvelope
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*b = BusinessAddressDeletedEnvelope(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddressDeletedEnvelope) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressDeletedEnvelope
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*b),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddressDeletedEnvelope) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
-// The result of removing a business address.
-var (
-	businessAddressDeletedResponseFieldLinks                    = big.NewInt(1 << 0)
-	businessAddressDeletedResponseFieldBusinessUuid             = big.NewInt(1 << 1)
-	businessAddressDeletedResponseFieldBusinessAddressReference = big.NewInt(1 << 2)
-	businessAddressDeletedResponseFieldDeletedAt                = big.NewInt(1 << 3)
-)
-
-type BusinessAddressDeletedResponse struct {
-	// Hypermedia links for the business resource.
-	Links *BusinessLinks `json:"_links" url:"_links"`
-	// The business reference.
-	BusinessUuid string `json:"businessUuid" url:"businessUuid"`
-	// The reference of the removed business address.
-	BusinessAddressReference string `json:"businessAddressReference" url:"businessAddressReference"`
-	// When the address was removed.
-	DeletedAt time.Time `json:"deletedAt" url:"deletedAt"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddressDeletedResponse) GetLinks() *BusinessLinks {
-	if b == nil {
-		return nil
-	}
-	return b.Links
-}
-
-func (b *BusinessAddressDeletedResponse) GetBusinessUuid() string {
-	if b == nil {
-		return ""
-	}
-	return b.BusinessUuid
-}
-
-func (b *BusinessAddressDeletedResponse) GetBusinessAddressReference() string {
-	if b == nil {
-		return ""
-	}
-	return b.BusinessAddressReference
-}
-
-func (b *BusinessAddressDeletedResponse) GetDeletedAt() time.Time {
-	if b == nil {
-		return time.Time{}
-	}
-	return b.DeletedAt
-}
-
-func (b *BusinessAddressDeletedResponse) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddressDeletedResponse) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetLinks sets the Links field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedResponse) SetLinks(links *BusinessLinks) {
-	b.Links = links
-	b.require(businessAddressDeletedResponseFieldLinks)
-}
-
-// SetBusinessUuid sets the BusinessUuid field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedResponse) SetBusinessUuid(businessUuid string) {
-	b.BusinessUuid = businessUuid
-	b.require(businessAddressDeletedResponseFieldBusinessUuid)
-}
-
-// SetBusinessAddressReference sets the BusinessAddressReference field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedResponse) SetBusinessAddressReference(businessAddressReference string) {
-	b.BusinessAddressReference = businessAddressReference
-	b.require(businessAddressDeletedResponseFieldBusinessAddressReference)
-}
-
-// SetDeletedAt sets the DeletedAt field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressDeletedResponse) SetDeletedAt(deletedAt time.Time) {
-	b.DeletedAt = deletedAt
-	b.require(businessAddressDeletedResponseFieldDeletedAt)
-}
-
-func (b *BusinessAddressDeletedResponse) UnmarshalJSON(data []byte) error {
-	type embed BusinessAddressDeletedResponse
-	var unmarshaler = struct {
-		embed
-		DeletedAt *internal.DateTime `json:"deletedAt"`
-	}{
-		embed: embed(*b),
-	}
-	if err := json.Unmarshal(data, &unmarshaler); err != nil {
-		return err
-	}
-	*b = BusinessAddressDeletedResponse(unmarshaler.embed)
-	b.DeletedAt = unmarshaler.DeletedAt.Time()
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddressDeletedResponse) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressDeletedResponse
-	var marshaler = struct {
-		embed
-		DeletedAt *internal.DateTime `json:"deletedAt"`
-	}{
-		embed:     embed(*b),
-		DeletedAt: internal.NewDateTime(b.DeletedAt),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddressDeletedResponse) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
-// Standard boarding response envelope wrapping a business address.
-var (
-	businessAddressEnvelopeFieldSuccess = big.NewInt(1 << 0)
-	businessAddressEnvelopeFieldMessage = big.NewInt(1 << 1)
-	businessAddressEnvelopeFieldTraceId = big.NewInt(1 << 2)
-	businessAddressEnvelopeFieldData    = big.NewInt(1 << 3)
-)
-
-type BusinessAddressEnvelope struct {
-	// Whether the request succeeded.
-	Success bool `json:"success" url:"success"`
-	// A human-readable result message.
-	Message *string `json:"message,omitempty" url:"message,omitempty"`
-	// The trace identifier for the request, useful for support.
-	TraceId *string `json:"traceId,omitempty" url:"traceId,omitempty"`
-	// The business address.
-	Data *BusinessAddressResponse `json:"data,omitempty" url:"data,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddressEnvelope) GetSuccess() bool {
-	if b == nil {
-		return false
-	}
-	return b.Success
-}
-
-func (b *BusinessAddressEnvelope) GetMessage() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Message
-}
-
-func (b *BusinessAddressEnvelope) GetTraceId() *string {
-	if b == nil {
-		return nil
-	}
-	return b.TraceId
-}
-
-func (b *BusinessAddressEnvelope) GetData() *BusinessAddressResponse {
-	if b == nil {
-		return nil
-	}
-	return b.Data
-}
-
-func (b *BusinessAddressEnvelope) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddressEnvelope) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetSuccess sets the Success field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressEnvelope) SetSuccess(success bool) {
-	b.Success = success
-	b.require(businessAddressEnvelopeFieldSuccess)
-}
-
-// SetMessage sets the Message field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressEnvelope) SetMessage(message *string) {
-	b.Message = message
-	b.require(businessAddressEnvelopeFieldMessage)
-}
-
-// SetTraceId sets the TraceId field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressEnvelope) SetTraceId(traceId *string) {
-	b.TraceId = traceId
-	b.require(businessAddressEnvelopeFieldTraceId)
-}
-
-// SetData sets the Data field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressEnvelope) SetData(data *BusinessAddressResponse) {
-	b.Data = data
-	b.require(businessAddressEnvelopeFieldData)
-}
-
-func (b *BusinessAddressEnvelope) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddressEnvelope
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*b = BusinessAddressEnvelope(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddressEnvelope) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressEnvelope
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*b),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddressEnvelope) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
-// Hypermedia links for a business address resource.
-var (
-	businessAddressLinksFieldSelf     = big.NewInt(1 << 0)
-	businessAddressLinksFieldBusiness = big.NewInt(1 << 1)
-)
-
-type BusinessAddressLinks struct {
-	// Relative path to the business address resource.
-	Self *string `json:"self,omitempty" url:"self,omitempty"`
-	// Relative path to the business that owns the address.
-	Business *string `json:"business,omitempty" url:"business,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddressLinks) GetSelf() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Self
-}
-
-func (b *BusinessAddressLinks) GetBusiness() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Business
-}
-
-func (b *BusinessAddressLinks) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddressLinks) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetSelf sets the Self field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressLinks) SetSelf(self *string) {
-	b.Self = self
-	b.require(businessAddressLinksFieldSelf)
-}
-
-// SetBusiness sets the Business field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressLinks) SetBusiness(business *string) {
-	b.Business = business
-	b.require(businessAddressLinksFieldBusiness)
-}
-
-func (b *BusinessAddressLinks) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddressLinks
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*b = BusinessAddressLinks(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddressLinks) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressLinks
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*b),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddressLinks) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
 // Standard boarding response envelope wrapping a business's addresses.
 var (
 	businessAddressListEnvelopeFieldSuccess = big.NewInt(1 << 0)
@@ -1837,8 +802,8 @@ type BusinessAddressListEnvelope struct {
 	Message *string `json:"message,omitempty" url:"message,omitempty"`
 	// The trace identifier for the request, useful for support.
 	TraceId *string `json:"traceId,omitempty" url:"traceId,omitempty"`
-	// The business's addresses.
-	Data []*BusinessAddressResponse `json:"data,omitempty" url:"data,omitempty"`
+	// The business's legal address and its locations' own addresses.
+	Data *BusinessAddressesResponse `json:"data,omitempty" url:"data,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -1868,7 +833,7 @@ func (b *BusinessAddressListEnvelope) GetTraceId() *string {
 	return b.TraceId
 }
 
-func (b *BusinessAddressListEnvelope) GetData() []*BusinessAddressResponse {
+func (b *BusinessAddressListEnvelope) GetData() *BusinessAddressesResponse {
 	if b == nil {
 		return nil
 	}
@@ -1912,7 +877,7 @@ func (b *BusinessAddressListEnvelope) SetTraceId(traceId *string) {
 
 // SetData sets the Data field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressListEnvelope) SetData(data []*BusinessAddressResponse) {
+func (b *BusinessAddressListEnvelope) SetData(data *BusinessAddressesResponse) {
 	b.Data = data
 	b.require(businessAddressListEnvelopeFieldData)
 }
@@ -1959,47 +924,18 @@ func (b *BusinessAddressListEnvelope) String() string {
 	return fmt.Sprintf("%#v", b)
 }
 
-// A business address, returned by the address endpoints.
+// A business's legal address and the locations that have their own addresses.
 var (
-	businessAddressResponseFieldLinks                    = big.NewInt(1 << 0)
-	businessAddressResponseFieldBusinessAddressReference = big.NewInt(1 << 1)
-	businessAddressResponseFieldType                     = big.NewInt(1 << 2)
-	businessAddressResponseFieldLocation                 = big.NewInt(1 << 3)
-	businessAddressResponseFieldAddressLine1             = big.NewInt(1 << 4)
-	businessAddressResponseFieldAddressLine2             = big.NewInt(1 << 5)
-	businessAddressResponseFieldCityLocality             = big.NewInt(1 << 6)
-	businessAddressResponseFieldStateProvince            = big.NewInt(1 << 7)
-	businessAddressResponseFieldPostalCode               = big.NewInt(1 << 8)
-	businessAddressResponseFieldCountry                  = big.NewInt(1 << 9)
-	businessAddressResponseFieldFloor                    = big.NewInt(1 << 10)
-	businessAddressResponseFieldSuiteApartNumber         = big.NewInt(1 << 11)
+	businessAddressesResponseFieldLegalAddress = big.NewInt(1 << 0)
+	businessAddressesResponseFieldLocations    = big.NewInt(1 << 1)
 )
 
-type BusinessAddressResponse struct {
-	// Hypermedia links for the business address resource.
-	Links *BusinessAddressLinks `json:"_links" url:"_links"`
-	// The reference of the business-to-address link, used to read and manage the address. Valid only under its own business.
-	BusinessAddressReference string `json:"businessAddressReference" url:"businessAddressReference"`
-	// The address role.
-	Type AddressType `json:"type" url:"type"`
-	// The physical use of the address.
-	Location BusinessAddressLocation `json:"location" url:"location"`
-	// The first line of the street address.
-	AddressLine1 string `json:"addressLine1" url:"addressLine1"`
-	// The second line of the street address.
-	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
-	// The city or locality.
-	CityLocality string `json:"cityLocality" url:"cityLocality"`
-	// The state or province.
-	StateProvince string `json:"stateProvince" url:"stateProvince"`
-	// The postal or ZIP code.
-	PostalCode string `json:"postalCode" url:"postalCode"`
-	// The two-character ISO country code.
-	Country string `json:"country" url:"country"`
-	// The floor, if applicable.
-	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
-	// The suite or apartment number, if applicable.
-	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+type BusinessAddressesResponse struct {
+	// The business's legal address. `null` when the business doesn't have one.
+	LegalAddress *BusinessAddressResponse `json:"legalAddress,omitempty" url:"legalAddress,omitempty"`
+	// The business's locations that have their own addresses, oldest first.
+	// A location without its own addresses isn't listed.
+	Locations []*BusinessLocationAddresses `json:"locations" url:"locations"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -2008,195 +944,55 @@ type BusinessAddressResponse struct {
 	rawJSON         json.RawMessage
 }
 
-func (b *BusinessAddressResponse) GetLinks() *BusinessAddressLinks {
+func (b *BusinessAddressesResponse) GetLegalAddress() *BusinessAddressResponse {
 	if b == nil {
 		return nil
 	}
-	return b.Links
+	return b.LegalAddress
 }
 
-func (b *BusinessAddressResponse) GetBusinessAddressReference() string {
-	if b == nil {
-		return ""
-	}
-	return b.BusinessAddressReference
-}
-
-func (b *BusinessAddressResponse) GetType() AddressType {
-	if b == nil {
-		return ""
-	}
-	return b.Type
-}
-
-func (b *BusinessAddressResponse) GetLocation() BusinessAddressLocation {
-	if b == nil {
-		return ""
-	}
-	return b.Location
-}
-
-func (b *BusinessAddressResponse) GetAddressLine1() string {
-	if b == nil {
-		return ""
-	}
-	return b.AddressLine1
-}
-
-func (b *BusinessAddressResponse) GetAddressLine2() *string {
+func (b *BusinessAddressesResponse) GetLocations() []*BusinessLocationAddresses {
 	if b == nil {
 		return nil
 	}
-	return b.AddressLine2
+	return b.Locations
 }
 
-func (b *BusinessAddressResponse) GetCityLocality() string {
-	if b == nil {
-		return ""
-	}
-	return b.CityLocality
-}
-
-func (b *BusinessAddressResponse) GetStateProvince() string {
-	if b == nil {
-		return ""
-	}
-	return b.StateProvince
-}
-
-func (b *BusinessAddressResponse) GetPostalCode() string {
-	if b == nil {
-		return ""
-	}
-	return b.PostalCode
-}
-
-func (b *BusinessAddressResponse) GetCountry() string {
-	if b == nil {
-		return ""
-	}
-	return b.Country
-}
-
-func (b *BusinessAddressResponse) GetFloor() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Floor
-}
-
-func (b *BusinessAddressResponse) GetSuiteApartNumber() *string {
-	if b == nil {
-		return nil
-	}
-	return b.SuiteApartNumber
-}
-
-func (b *BusinessAddressResponse) GetExtraProperties() map[string]interface{} {
+func (b *BusinessAddressesResponse) GetExtraProperties() map[string]interface{} {
 	if b == nil {
 		return nil
 	}
 	return b.extraProperties
 }
 
-func (b *BusinessAddressResponse) require(field *big.Int) {
+func (b *BusinessAddressesResponse) require(field *big.Int) {
 	if b.explicitFields == nil {
 		b.explicitFields = big.NewInt(0)
 	}
 	b.explicitFields.Or(b.explicitFields, field)
 }
 
-// SetLinks sets the Links field and marks it as non-optional;
+// SetLegalAddress sets the LegalAddress field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetLinks(links *BusinessAddressLinks) {
-	b.Links = links
-	b.require(businessAddressResponseFieldLinks)
+func (b *BusinessAddressesResponse) SetLegalAddress(legalAddress *BusinessAddressResponse) {
+	b.LegalAddress = legalAddress
+	b.require(businessAddressesResponseFieldLegalAddress)
 }
 
-// SetBusinessAddressReference sets the BusinessAddressReference field and marks it as non-optional;
+// SetLocations sets the Locations field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetBusinessAddressReference(businessAddressReference string) {
-	b.BusinessAddressReference = businessAddressReference
-	b.require(businessAddressResponseFieldBusinessAddressReference)
+func (b *BusinessAddressesResponse) SetLocations(locations []*BusinessLocationAddresses) {
+	b.Locations = locations
+	b.require(businessAddressesResponseFieldLocations)
 }
 
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetType(type_ AddressType) {
-	b.Type = type_
-	b.require(businessAddressResponseFieldType)
-}
-
-// SetLocation sets the Location field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetLocation(location BusinessAddressLocation) {
-	b.Location = location
-	b.require(businessAddressResponseFieldLocation)
-}
-
-// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetAddressLine1(addressLine1 string) {
-	b.AddressLine1 = addressLine1
-	b.require(businessAddressResponseFieldAddressLine1)
-}
-
-// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetAddressLine2(addressLine2 *string) {
-	b.AddressLine2 = addressLine2
-	b.require(businessAddressResponseFieldAddressLine2)
-}
-
-// SetCityLocality sets the CityLocality field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetCityLocality(cityLocality string) {
-	b.CityLocality = cityLocality
-	b.require(businessAddressResponseFieldCityLocality)
-}
-
-// SetStateProvince sets the StateProvince field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetStateProvince(stateProvince string) {
-	b.StateProvince = stateProvince
-	b.require(businessAddressResponseFieldStateProvince)
-}
-
-// SetPostalCode sets the PostalCode field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetPostalCode(postalCode string) {
-	b.PostalCode = postalCode
-	b.require(businessAddressResponseFieldPostalCode)
-}
-
-// SetCountry sets the Country field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetCountry(country string) {
-	b.Country = country
-	b.require(businessAddressResponseFieldCountry)
-}
-
-// SetFloor sets the Floor field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetFloor(floor *string) {
-	b.Floor = floor
-	b.require(businessAddressResponseFieldFloor)
-}
-
-// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressResponse) SetSuiteApartNumber(suiteApartNumber *string) {
-	b.SuiteApartNumber = suiteApartNumber
-	b.require(businessAddressResponseFieldSuiteApartNumber)
-}
-
-func (b *BusinessAddressResponse) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddressResponse
+func (b *BusinessAddressesResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler BusinessAddressesResponse
 	var value unmarshaler
 	if err := json.Unmarshal(data, &value); err != nil {
 		return err
 	}
-	*b = BusinessAddressResponse(value)
+	*b = BusinessAddressesResponse(value)
 	extraProperties, err := internal.ExtractExtraProperties(data, *b)
 	if err != nil {
 		return err
@@ -2206,8 +1002,8 @@ func (b *BusinessAddressResponse) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (b *BusinessAddressResponse) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressResponse
+func (b *BusinessAddressesResponse) MarshalJSON() ([]byte, error) {
+	type embed BusinessAddressesResponse
 	var marshaler = struct {
 		embed
 	}{
@@ -2217,7 +1013,7 @@ func (b *BusinessAddressResponse) MarshalJSON() ([]byte, error) {
 	return json.Marshal(explicitMarshaler)
 }
 
-func (b *BusinessAddressResponse) String() string {
+func (b *BusinessAddressesResponse) String() string {
 	if b == nil {
 		return "<nil>"
 	}
@@ -3020,7 +1816,7 @@ var (
 	businessDetailResponseFieldPhone                   = big.NewInt(1 << 14)
 	businessDetailResponseFieldEmails                  = big.NewInt(1 << 15)
 	businessDetailResponseFieldOperatingSeasons        = big.NewInt(1 << 16)
-	businessDetailResponseFieldAddressDetails          = big.NewInt(1 << 17)
+	businessDetailResponseFieldLegalAddress            = big.NewInt(1 << 17)
 	businessDetailResponseFieldPaymentMethods          = big.NewInt(1 << 18)
 	businessDetailResponseFieldCustomData              = big.NewInt(1 << 19)
 	businessDetailResponseFieldIsForeignOwned          = big.NewInt(1 << 20)
@@ -3074,8 +1870,8 @@ type BusinessDetailResponse struct {
 	Emails []string `json:"emails,omitempty" url:"emails,omitempty"`
 	// The seasons the business operates in. Values are case-insensitive on input and returned capitalized.
 	OperatingSeasons []BusinessDetailResponseOperatingSeasonsItem `json:"operatingSeasons,omitempty" url:"operatingSeasons,omitempty"`
-	// The business's addresses.
-	AddressDetails []*BusinessAddress `json:"addressDetails,omitempty" url:"addressDetails,omitempty"`
+	// The business's legal address. `null` when the business doesn't have one.
+	LegalAddress *BusinessAddressResponse `json:"legalAddress,omitempty" url:"legalAddress,omitempty"`
 	// The bank accounts and cards attached to the business.
 	PaymentMethods []*BusinessPaymentMethod `json:"paymentMethods,omitempty" url:"paymentMethods,omitempty"`
 	// Arbitrary key-value data attached to the business. When present,
@@ -3253,11 +2049,11 @@ func (b *BusinessDetailResponse) GetOperatingSeasons() []BusinessDetailResponseO
 	return b.OperatingSeasons
 }
 
-func (b *BusinessDetailResponse) GetAddressDetails() []*BusinessAddress {
+func (b *BusinessDetailResponse) GetLegalAddress() *BusinessAddressResponse {
 	if b == nil {
 		return nil
 	}
-	return b.AddressDetails
+	return b.LegalAddress
 }
 
 func (b *BusinessDetailResponse) GetPaymentMethods() []*BusinessPaymentMethod {
@@ -3505,11 +2301,11 @@ func (b *BusinessDetailResponse) SetOperatingSeasons(operatingSeasons []Business
 	b.require(businessDetailResponseFieldOperatingSeasons)
 }
 
-// SetAddressDetails sets the AddressDetails field and marks it as non-optional;
+// SetLegalAddress sets the LegalAddress field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessDetailResponse) SetAddressDetails(addressDetails []*BusinessAddress) {
-	b.AddressDetails = addressDetails
-	b.require(businessDetailResponseFieldAddressDetails)
+func (b *BusinessDetailResponse) SetLegalAddress(legalAddress *BusinessAddressResponse) {
+	b.LegalAddress = legalAddress
+	b.require(businessDetailResponseFieldLegalAddress)
 }
 
 // SetPaymentMethods sets the PaymentMethods field and marks it as non-optional;
@@ -3820,6 +2616,126 @@ func (b *BusinessLinks) MarshalJSON() ([]byte, error) {
 }
 
 func (b *BusinessLinks) String() string {
+	if b == nil {
+		return "<nil>"
+	}
+	if len(b.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(b); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", b)
+}
+
+// A location (paypoint) of the business and its own addresses.
+var (
+	businessLocationAddressesFieldPaypointReference = big.NewInt(1 << 0)
+	businessLocationAddressesFieldDbaName           = big.NewInt(1 << 1)
+	businessLocationAddressesFieldAddresses         = big.NewInt(1 << 2)
+)
+
+type BusinessLocationAddresses struct {
+	// The paypoint reference.
+	PaypointReference string `json:"paypointReference" url:"paypointReference"`
+	// The name the location does business as (DBA).
+	DbaName *string `json:"dbaName,omitempty" url:"dbaName,omitempty"`
+	// The location's own addresses.
+	Addresses []*PaypointAddressResponse `json:"addresses" url:"addresses"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (b *BusinessLocationAddresses) GetPaypointReference() string {
+	if b == nil {
+		return ""
+	}
+	return b.PaypointReference
+}
+
+func (b *BusinessLocationAddresses) GetDbaName() *string {
+	if b == nil {
+		return nil
+	}
+	return b.DbaName
+}
+
+func (b *BusinessLocationAddresses) GetAddresses() []*PaypointAddressResponse {
+	if b == nil {
+		return nil
+	}
+	return b.Addresses
+}
+
+func (b *BusinessLocationAddresses) GetExtraProperties() map[string]interface{} {
+	if b == nil {
+		return nil
+	}
+	return b.extraProperties
+}
+
+func (b *BusinessLocationAddresses) require(field *big.Int) {
+	if b.explicitFields == nil {
+		b.explicitFields = big.NewInt(0)
+	}
+	b.explicitFields.Or(b.explicitFields, field)
+}
+
+// SetPaypointReference sets the PaypointReference field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessLocationAddresses) SetPaypointReference(paypointReference string) {
+	b.PaypointReference = paypointReference
+	b.require(businessLocationAddressesFieldPaypointReference)
+}
+
+// SetDbaName sets the DbaName field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessLocationAddresses) SetDbaName(dbaName *string) {
+	b.DbaName = dbaName
+	b.require(businessLocationAddressesFieldDbaName)
+}
+
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessLocationAddresses) SetAddresses(addresses []*PaypointAddressResponse) {
+	b.Addresses = addresses
+	b.require(businessLocationAddressesFieldAddresses)
+}
+
+func (b *BusinessLocationAddresses) UnmarshalJSON(data []byte) error {
+	type unmarshaler BusinessLocationAddresses
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*b = BusinessLocationAddresses(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *b)
+	if err != nil {
+		return err
+	}
+	b.extraProperties = extraProperties
+	b.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (b *BusinessLocationAddresses) MarshalJSON() ([]byte, error) {
+	type embed BusinessLocationAddresses
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*b),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (b *BusinessLocationAddresses) String() string {
 	if b == nil {
 		return "<nil>"
 	}
@@ -5244,6 +4160,231 @@ func (c *CertificationDetail) String() string {
 		return value
 	}
 	return fmt.Sprintf("%#v", c)
+}
+
+// Changes to the business's legal address. Send only the parts you want
+// to change. Payabli merges them over the stored legal address. A part
+// you send can't be blank. A new legal address also becomes the address
+// of each location that doesn't have its own `physical` address.
+var (
+	legalAddressUpdateFieldLocation         = big.NewInt(1 << 0)
+	legalAddressUpdateFieldAddressLine1     = big.NewInt(1 << 1)
+	legalAddressUpdateFieldAddressLine2     = big.NewInt(1 << 2)
+	legalAddressUpdateFieldCityLocality     = big.NewInt(1 << 3)
+	legalAddressUpdateFieldStateProvince    = big.NewInt(1 << 4)
+	legalAddressUpdateFieldPostalCode       = big.NewInt(1 << 5)
+	legalAddressUpdateFieldCountry          = big.NewInt(1 << 6)
+	legalAddressUpdateFieldFloor            = big.NewInt(1 << 7)
+	legalAddressUpdateFieldSuiteApartNumber = big.NewInt(1 << 8)
+)
+
+type LegalAddressUpdate struct {
+	// The physical use of the address.
+	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
+	// The first line of the street address.
+	AddressLine1 *string `json:"addressLine1,omitempty" url:"addressLine1,omitempty"`
+	// The second line of the street address.
+	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
+	// The city or locality.
+	CityLocality *string `json:"cityLocality,omitempty" url:"cityLocality,omitempty"`
+	// The state or province.
+	StateProvince *string `json:"stateProvince,omitempty" url:"stateProvince,omitempty"`
+	// The postal or ZIP code.
+	PostalCode *string `json:"postalCode,omitempty" url:"postalCode,omitempty"`
+	// The two-character ISO country code, such as `US`.
+	Country *string `json:"country,omitempty" url:"country,omitempty"`
+	// The floor, if applicable.
+	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
+	// The suite or apartment number, if applicable.
+	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (l *LegalAddressUpdate) GetLocation() *BusinessAddressLocation {
+	if l == nil {
+		return nil
+	}
+	return l.Location
+}
+
+func (l *LegalAddressUpdate) GetAddressLine1() *string {
+	if l == nil {
+		return nil
+	}
+	return l.AddressLine1
+}
+
+func (l *LegalAddressUpdate) GetAddressLine2() *string {
+	if l == nil {
+		return nil
+	}
+	return l.AddressLine2
+}
+
+func (l *LegalAddressUpdate) GetCityLocality() *string {
+	if l == nil {
+		return nil
+	}
+	return l.CityLocality
+}
+
+func (l *LegalAddressUpdate) GetStateProvince() *string {
+	if l == nil {
+		return nil
+	}
+	return l.StateProvince
+}
+
+func (l *LegalAddressUpdate) GetPostalCode() *string {
+	if l == nil {
+		return nil
+	}
+	return l.PostalCode
+}
+
+func (l *LegalAddressUpdate) GetCountry() *string {
+	if l == nil {
+		return nil
+	}
+	return l.Country
+}
+
+func (l *LegalAddressUpdate) GetFloor() *string {
+	if l == nil {
+		return nil
+	}
+	return l.Floor
+}
+
+func (l *LegalAddressUpdate) GetSuiteApartNumber() *string {
+	if l == nil {
+		return nil
+	}
+	return l.SuiteApartNumber
+}
+
+func (l *LegalAddressUpdate) GetExtraProperties() map[string]interface{} {
+	if l == nil {
+		return nil
+	}
+	return l.extraProperties
+}
+
+func (l *LegalAddressUpdate) require(field *big.Int) {
+	if l.explicitFields == nil {
+		l.explicitFields = big.NewInt(0)
+	}
+	l.explicitFields.Or(l.explicitFields, field)
+}
+
+// SetLocation sets the Location field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetLocation(location *BusinessAddressLocation) {
+	l.Location = location
+	l.require(legalAddressUpdateFieldLocation)
+}
+
+// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetAddressLine1(addressLine1 *string) {
+	l.AddressLine1 = addressLine1
+	l.require(legalAddressUpdateFieldAddressLine1)
+}
+
+// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetAddressLine2(addressLine2 *string) {
+	l.AddressLine2 = addressLine2
+	l.require(legalAddressUpdateFieldAddressLine2)
+}
+
+// SetCityLocality sets the CityLocality field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetCityLocality(cityLocality *string) {
+	l.CityLocality = cityLocality
+	l.require(legalAddressUpdateFieldCityLocality)
+}
+
+// SetStateProvince sets the StateProvince field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetStateProvince(stateProvince *string) {
+	l.StateProvince = stateProvince
+	l.require(legalAddressUpdateFieldStateProvince)
+}
+
+// SetPostalCode sets the PostalCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetPostalCode(postalCode *string) {
+	l.PostalCode = postalCode
+	l.require(legalAddressUpdateFieldPostalCode)
+}
+
+// SetCountry sets the Country field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetCountry(country *string) {
+	l.Country = country
+	l.require(legalAddressUpdateFieldCountry)
+}
+
+// SetFloor sets the Floor field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetFloor(floor *string) {
+	l.Floor = floor
+	l.require(legalAddressUpdateFieldFloor)
+}
+
+// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddressUpdate) SetSuiteApartNumber(suiteApartNumber *string) {
+	l.SuiteApartNumber = suiteApartNumber
+	l.require(legalAddressUpdateFieldSuiteApartNumber)
+}
+
+func (l *LegalAddressUpdate) UnmarshalJSON(data []byte) error {
+	type unmarshaler LegalAddressUpdate
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*l = LegalAddressUpdate(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *l)
+	if err != nil {
+		return err
+	}
+	l.extraProperties = extraProperties
+	l.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (l *LegalAddressUpdate) MarshalJSON() ([]byte, error) {
+	type embed LegalAddressUpdate
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*l),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, l.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (l *LegalAddressUpdate) String() string {
+	if l == nil {
+		return "<nil>"
+	}
+	if len(l.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(l.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(l); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", l)
 }
 
 // Standard boarding response envelope wrapping a page of businesses.

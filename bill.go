@@ -450,13 +450,16 @@ type BillOutData struct {
 	Discount *float64 `json:"discount,omitempty" url:"discount,omitempty"`
 	// Due date of bill. Send the date in YYYY-MM-DD format. The API also accepts ISO 8601 date-time values but keeps only the date.
 	DueDate *time.Time `json:"dueDate,omitempty" url:"dueDate,omitempty" format:"date"`
-	// End date for scheduled bills. Applied only in `Mode` = 1. Accepted
-	// formats: YYYY-MM-DD, MM/DD/YYYY.
+	// End date for recurring bills. Applied only when `mode` is `1`. When
+	// it's not sent, the end date is 20 years after the day the bill is
+	// created. Accepted formats: YYYY-MM-DD, MM/DD/YYYY.
 	EndDate   *time.Time `json:"endDate,omitempty" url:"endDate,omitempty" format:"date"`
 	Frequency *Frequency `json:"frequency,omitempty" url:"frequency,omitempty"`
 	// Lot number associated with the bill.
 	LotNumber *string `json:"lotNumber,omitempty" url:"lotNumber,omitempty"`
-	// Bill mode: value `0` for one-time bills, `1` for scheduled bills.
+	// Bill mode: value `0` for one-time bills, `1` for recurring bills. A
+	// recurring bill is paid by an autopay that Payabli creates with the
+	// bill. See [Recurring bills](/guides/pay-out-autopays-overview#recurring-bills).
 	Mode *int `json:"mode,omitempty" url:"mode,omitempty"`
 	// Net amount owed in bill. Required when adding a bill.
 	NetAmount        *float64                     `json:"netAmount,omitempty" url:"netAmount,omitempty"`
@@ -836,7 +839,9 @@ var (
 )
 
 type BillOutDataScheduledOptions struct {
-	// The ID of the stored payment method to use for the bill.
+	// The ID of the stored payment method that the recurring bill's
+	// autopay uses. When it's not sent, the autopay uses the vendor's
+	// preferred payment method.
 	StoredMethodId *string `json:"storedMethodId,omitempty" url:"storedMethodId,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
@@ -4243,7 +4248,7 @@ type TransactionOutQueryRecord struct {
 	CardToken     *string `json:"CardToken,omitempty" url:"CardToken,omitempty"`
 	// Paper check number related to payout transaction.
 	CheckNumber *string `json:"CheckNumber,omitempty" url:"CheckNumber,omitempty"`
-	// Object referencing to paper check image.
+	// Object referencing the paper check image. `furl` is a Payabli-hosted link to the image. Downloading it requires an authenticated request from a caller with access to the payout's paypoint. You can also retrieve the image with [Get payout check image](/developers/api-reference/moneyout/get-payout-check-image) using `filename`.
 	CheckData   *FileContent      `json:"CheckData,omitempty" url:"CheckData,omitempty"`
 	PaymentId   *PaymentIdString  `json:"PaymentId,omitempty" url:"PaymentId,omitempty"`
 	PaymentData *QueryPaymentData `json:"PaymentData,omitempty" url:"PaymentData,omitempty"`
@@ -6379,7 +6384,7 @@ var (
 type VendorPaymentMethod struct {
 	// Payment method type - "managed", "vcard", "check", or "ach"
 	Method string `json:"method" url:"method"`
-	// ID of the stored ACH payment method. Only applicable when method is "ach". Required when using a previously saved ACH method when the vendor has more than one saved method. See the [Payouts with saved ACH payment methods](/developers/developer-guides/pay-out-manage-payouts) section for more details.
+	// ID of the stored ACH payment method. Only applicable when method is `ach`. Send it to pay a specific saved ACH method. If you leave out both `storedMethodId` and bank details, Payabli uses the vendor's existing ACH details: bank details still in the vendor's `billingData`, then the vendor's default stored method, then the ACH method stored last. The payout fails with `3731` only when the vendor has no ACH method. See the [Payouts with saved ACH payment methods](/developers/developer-guides/pay-out-manage-payouts) section for more details.
 	StoredMethodId *string `json:"storedMethodId,omitempty" url:"storedMethodId,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted

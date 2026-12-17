@@ -76,6 +76,55 @@ func (l *ListPaypointsPaypointsRequest) SetPage(page *int) {
 }
 
 var (
+	replacePaypointAddressesRequestFieldAddresses = big.NewInt(1 << 0)
+)
+
+type ReplacePaypointAddressesRequest struct {
+	// From 0 to 5 addresses, with at most one of each type. This set
+	// replaces all of the location's own addresses. Send an empty array to
+	// remove them all.
+	Addresses []*PaypointAddressRequest `json:"addresses" url:"-"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+}
+
+func (r *ReplacePaypointAddressesRequest) require(field *big.Int) {
+	if r.explicitFields == nil {
+		r.explicitFields = big.NewInt(0)
+	}
+	r.explicitFields.Or(r.explicitFields, field)
+}
+
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (r *ReplacePaypointAddressesRequest) SetAddresses(addresses []*PaypointAddressRequest) {
+	r.Addresses = addresses
+	r.require(replacePaypointAddressesRequestFieldAddresses)
+}
+
+func (r *ReplacePaypointAddressesRequest) UnmarshalJSON(data []byte) error {
+	type unmarshaler ReplacePaypointAddressesRequest
+	var body unmarshaler
+	if err := json.Unmarshal(data, &body); err != nil {
+		return err
+	}
+	*r = ReplacePaypointAddressesRequest(body)
+	return nil
+}
+
+func (r *ReplacePaypointAddressesRequest) MarshalJSON() ([]byte, error) {
+	type embed ReplacePaypointAddressesRequest
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*r),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, r.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+var (
 	updatePaypointRequestFieldPaypointType         = big.NewInt(1 << 0)
 	updatePaypointRequestFieldDoingBusinessAs      = big.NewInt(1 << 1)
 	updatePaypointRequestFieldDescription          = big.NewInt(1 << 2)
@@ -214,8 +263,9 @@ var (
 	createPaypointAllFieldsFieldTimezone                = big.NewInt(1 << 7)
 	createPaypointAllFieldsFieldExternalId              = big.NewInt(1 << 8)
 	createPaypointAllFieldsFieldCustomData              = big.NewInt(1 << 9)
-	createPaypointAllFieldsFieldBusinessReference       = big.NewInt(1 << 10)
-	createPaypointAllFieldsFieldBusiness                = big.NewInt(1 << 11)
+	createPaypointAllFieldsFieldAddresses               = big.NewInt(1 << 10)
+	createPaypointAllFieldsFieldBusinessReference       = big.NewInt(1 << 11)
+	createPaypointAllFieldsFieldBusiness                = big.NewInt(1 << 12)
 )
 
 type CreatePaypointAllFields struct {
@@ -239,6 +289,12 @@ type CreatePaypointAllFields struct {
 	ExternalId *string `json:"externalId,omitempty" url:"externalId,omitempty"`
 	// Arbitrary key-value data you attach to the paypoint.
 	CustomData map[string]any `json:"customData,omitempty" url:"customData,omitempty"`
+	// The location's own addresses, such as the `physical` address where it
+	// operates. Same shape and rules as
+	// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
+	// A location without its own `physical` address uses the business's
+	// legal address.
+	Addresses []*PaypointAddressRequest `json:"addresses,omitempty" url:"addresses,omitempty"`
 	// The reference of an existing business the paypoint boards under.
 	BusinessReference *string `json:"businessReference,omitempty" url:"businessReference,omitempty"`
 	// The business to create inline and back the paypoint with.
@@ -319,6 +375,13 @@ func (c *CreatePaypointAllFields) GetCustomData() map[string]any {
 		return nil
 	}
 	return c.CustomData
+}
+
+func (c *CreatePaypointAllFields) GetAddresses() []*PaypointAddressRequest {
+	if c == nil {
+		return nil
+	}
+	return c.Addresses
 }
 
 func (c *CreatePaypointAllFields) GetBusinessReference() *string {
@@ -419,6 +482,13 @@ func (c *CreatePaypointAllFields) SetCustomData(customData map[string]any) {
 	c.require(createPaypointAllFieldsFieldCustomData)
 }
 
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (c *CreatePaypointAllFields) SetAddresses(addresses []*PaypointAddressRequest) {
+	c.Addresses = addresses
+	c.require(createPaypointAllFieldsFieldAddresses)
+}
+
 // SetBusinessReference sets the BusinessReference field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
 func (c *CreatePaypointAllFields) SetBusinessReference(businessReference *string) {
@@ -487,7 +557,8 @@ var (
 	createPaypointWithBusinessReferenceFieldTimezone                = big.NewInt(1 << 7)
 	createPaypointWithBusinessReferenceFieldExternalId              = big.NewInt(1 << 8)
 	createPaypointWithBusinessReferenceFieldCustomData              = big.NewInt(1 << 9)
-	createPaypointWithBusinessReferenceFieldBusinessReference       = big.NewInt(1 << 10)
+	createPaypointWithBusinessReferenceFieldAddresses               = big.NewInt(1 << 10)
+	createPaypointWithBusinessReferenceFieldBusinessReference       = big.NewInt(1 << 11)
 )
 
 type CreatePaypointWithBusinessReference struct {
@@ -511,6 +582,12 @@ type CreatePaypointWithBusinessReference struct {
 	ExternalId *string `json:"externalId,omitempty" url:"externalId,omitempty"`
 	// Arbitrary key-value data you attach to the paypoint.
 	CustomData map[string]any `json:"customData,omitempty" url:"customData,omitempty"`
+	// The location's own addresses, such as the `physical` address where it
+	// operates. Same shape and rules as
+	// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
+	// A location without its own `physical` address uses the business's
+	// legal address.
+	Addresses []*PaypointAddressRequest `json:"addresses,omitempty" url:"addresses,omitempty"`
 	// The reference of the existing business the paypoint boards under.
 	BusinessReference string `json:"businessReference" url:"businessReference"`
 
@@ -589,6 +666,13 @@ func (c *CreatePaypointWithBusinessReference) GetCustomData() map[string]any {
 		return nil
 	}
 	return c.CustomData
+}
+
+func (c *CreatePaypointWithBusinessReference) GetAddresses() []*PaypointAddressRequest {
+	if c == nil {
+		return nil
+	}
+	return c.Addresses
 }
 
 func (c *CreatePaypointWithBusinessReference) GetBusinessReference() string {
@@ -682,6 +766,13 @@ func (c *CreatePaypointWithBusinessReference) SetCustomData(customData map[strin
 	c.require(createPaypointWithBusinessReferenceFieldCustomData)
 }
 
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (c *CreatePaypointWithBusinessReference) SetAddresses(addresses []*PaypointAddressRequest) {
+	c.Addresses = addresses
+	c.require(createPaypointWithBusinessReferenceFieldAddresses)
+}
+
 // SetBusinessReference sets the BusinessReference field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
 func (c *CreatePaypointWithBusinessReference) SetBusinessReference(businessReference string) {
@@ -743,7 +834,8 @@ var (
 	createPaypointWithInlineBusinessFieldTimezone                = big.NewInt(1 << 7)
 	createPaypointWithInlineBusinessFieldExternalId              = big.NewInt(1 << 8)
 	createPaypointWithInlineBusinessFieldCustomData              = big.NewInt(1 << 9)
-	createPaypointWithInlineBusinessFieldBusiness                = big.NewInt(1 << 10)
+	createPaypointWithInlineBusinessFieldAddresses               = big.NewInt(1 << 10)
+	createPaypointWithInlineBusinessFieldBusiness                = big.NewInt(1 << 11)
 )
 
 type CreatePaypointWithInlineBusiness struct {
@@ -767,6 +859,12 @@ type CreatePaypointWithInlineBusiness struct {
 	ExternalId *string `json:"externalId,omitempty" url:"externalId,omitempty"`
 	// Arbitrary key-value data you attach to the paypoint.
 	CustomData map[string]any `json:"customData,omitempty" url:"customData,omitempty"`
+	// The location's own addresses, such as the `physical` address where it
+	// operates. Same shape and rules as
+	// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
+	// A location without its own `physical` address uses the business's
+	// legal address.
+	Addresses []*PaypointAddressRequest `json:"addresses,omitempty" url:"addresses,omitempty"`
 	// The business to create inline and back the paypoint with.
 	Business *CreateBusinessRequest `json:"business" url:"business"`
 
@@ -845,6 +943,13 @@ func (c *CreatePaypointWithInlineBusiness) GetCustomData() map[string]any {
 		return nil
 	}
 	return c.CustomData
+}
+
+func (c *CreatePaypointWithInlineBusiness) GetAddresses() []*PaypointAddressRequest {
+	if c == nil {
+		return nil
+	}
+	return c.Addresses
 }
 
 func (c *CreatePaypointWithInlineBusiness) GetBusiness() *CreateBusinessRequest {
@@ -938,6 +1043,13 @@ func (c *CreatePaypointWithInlineBusiness) SetCustomData(customData map[string]a
 	c.require(createPaypointWithInlineBusinessFieldCustomData)
 }
 
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (c *CreatePaypointWithInlineBusiness) SetAddresses(addresses []*PaypointAddressRequest) {
+	c.Addresses = addresses
+	c.require(createPaypointWithInlineBusinessFieldAddresses)
+}
+
 // SetBusiness sets the Business field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
 func (c *CreatePaypointWithInlineBusiness) SetBusiness(business *CreateBusinessRequest) {
@@ -987,6 +1099,655 @@ func (c *CreatePaypointWithInlineBusiness) String() string {
 	return fmt.Sprintf("%#v", c)
 }
 
+// Hypermedia links for a location's addresses.
+var (
+	paypointAddressLinksFieldSelf     = big.NewInt(1 << 0)
+	paypointAddressLinksFieldPaypoint = big.NewInt(1 << 1)
+)
+
+type PaypointAddressLinks struct {
+	// Relative path to the location's addresses.
+	Self *string `json:"self,omitempty" url:"self,omitempty"`
+	// Relative path to the paypoint.
+	Paypoint *string `json:"paypoint,omitempty" url:"paypoint,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PaypointAddressLinks) GetSelf() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Self
+}
+
+func (p *PaypointAddressLinks) GetPaypoint() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Paypoint
+}
+
+func (p *PaypointAddressLinks) GetExtraProperties() map[string]interface{} {
+	if p == nil {
+		return nil
+	}
+	return p.extraProperties
+}
+
+func (p *PaypointAddressLinks) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetSelf sets the Self field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressLinks) SetSelf(self *string) {
+	p.Self = self
+	p.require(paypointAddressLinksFieldSelf)
+}
+
+// SetPaypoint sets the Paypoint field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressLinks) SetPaypoint(paypoint *string) {
+	p.Paypoint = paypoint
+	p.require(paypointAddressLinksFieldPaypoint)
+}
+
+func (p *PaypointAddressLinks) UnmarshalJSON(data []byte) error {
+	type unmarshaler PaypointAddressLinks
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PaypointAddressLinks(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PaypointAddressLinks) MarshalJSON() ([]byte, error) {
+	type embed PaypointAddressLinks
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*p),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, p.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (p *PaypointAddressLinks) String() string {
+	if p == nil {
+		return "<nil>"
+	}
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
+}
+
+// One of a location's own addresses. Each address must be complete:
+// `type`, `addressLine1`, `cityLocality`, `stateProvince`, `postalCode`,
+// and `country` are required.
+var (
+	paypointAddressRequestFieldType             = big.NewInt(1 << 0)
+	paypointAddressRequestFieldLocation         = big.NewInt(1 << 1)
+	paypointAddressRequestFieldAddressLine1     = big.NewInt(1 << 2)
+	paypointAddressRequestFieldAddressLine2     = big.NewInt(1 << 3)
+	paypointAddressRequestFieldCityLocality     = big.NewInt(1 << 4)
+	paypointAddressRequestFieldStateProvince    = big.NewInt(1 << 5)
+	paypointAddressRequestFieldPostalCode       = big.NewInt(1 << 6)
+	paypointAddressRequestFieldCountry          = big.NewInt(1 << 7)
+	paypointAddressRequestFieldFloor            = big.NewInt(1 << 8)
+	paypointAddressRequestFieldSuiteApartNumber = big.NewInt(1 << 9)
+)
+
+type PaypointAddressRequest struct {
+	// The address role. A location can have at most one address of each type.
+	Type PaypointAddressType `json:"type" url:"type"`
+	// The physical use of the address.
+	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
+	// The first line of the street address.
+	AddressLine1 string `json:"addressLine1" url:"addressLine1"`
+	// The second line of the street address.
+	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
+	// The city or locality.
+	CityLocality string `json:"cityLocality" url:"cityLocality"`
+	// The state or province.
+	StateProvince string `json:"stateProvince" url:"stateProvince"`
+	// The postal or ZIP code.
+	PostalCode string `json:"postalCode" url:"postalCode"`
+	// The two-character ISO country code, such as `US`.
+	Country string `json:"country" url:"country"`
+	// The floor, if applicable.
+	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
+	// The suite or apartment number, if applicable.
+	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PaypointAddressRequest) GetType() PaypointAddressType {
+	if p == nil {
+		return ""
+	}
+	return p.Type
+}
+
+func (p *PaypointAddressRequest) GetLocation() *BusinessAddressLocation {
+	if p == nil {
+		return nil
+	}
+	return p.Location
+}
+
+func (p *PaypointAddressRequest) GetAddressLine1() string {
+	if p == nil {
+		return ""
+	}
+	return p.AddressLine1
+}
+
+func (p *PaypointAddressRequest) GetAddressLine2() *string {
+	if p == nil {
+		return nil
+	}
+	return p.AddressLine2
+}
+
+func (p *PaypointAddressRequest) GetCityLocality() string {
+	if p == nil {
+		return ""
+	}
+	return p.CityLocality
+}
+
+func (p *PaypointAddressRequest) GetStateProvince() string {
+	if p == nil {
+		return ""
+	}
+	return p.StateProvince
+}
+
+func (p *PaypointAddressRequest) GetPostalCode() string {
+	if p == nil {
+		return ""
+	}
+	return p.PostalCode
+}
+
+func (p *PaypointAddressRequest) GetCountry() string {
+	if p == nil {
+		return ""
+	}
+	return p.Country
+}
+
+func (p *PaypointAddressRequest) GetFloor() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Floor
+}
+
+func (p *PaypointAddressRequest) GetSuiteApartNumber() *string {
+	if p == nil {
+		return nil
+	}
+	return p.SuiteApartNumber
+}
+
+func (p *PaypointAddressRequest) GetExtraProperties() map[string]interface{} {
+	if p == nil {
+		return nil
+	}
+	return p.extraProperties
+}
+
+func (p *PaypointAddressRequest) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetType sets the Type field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetType(type_ PaypointAddressType) {
+	p.Type = type_
+	p.require(paypointAddressRequestFieldType)
+}
+
+// SetLocation sets the Location field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetLocation(location *BusinessAddressLocation) {
+	p.Location = location
+	p.require(paypointAddressRequestFieldLocation)
+}
+
+// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetAddressLine1(addressLine1 string) {
+	p.AddressLine1 = addressLine1
+	p.require(paypointAddressRequestFieldAddressLine1)
+}
+
+// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetAddressLine2(addressLine2 *string) {
+	p.AddressLine2 = addressLine2
+	p.require(paypointAddressRequestFieldAddressLine2)
+}
+
+// SetCityLocality sets the CityLocality field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetCityLocality(cityLocality string) {
+	p.CityLocality = cityLocality
+	p.require(paypointAddressRequestFieldCityLocality)
+}
+
+// SetStateProvince sets the StateProvince field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetStateProvince(stateProvince string) {
+	p.StateProvince = stateProvince
+	p.require(paypointAddressRequestFieldStateProvince)
+}
+
+// SetPostalCode sets the PostalCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetPostalCode(postalCode string) {
+	p.PostalCode = postalCode
+	p.require(paypointAddressRequestFieldPostalCode)
+}
+
+// SetCountry sets the Country field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetCountry(country string) {
+	p.Country = country
+	p.require(paypointAddressRequestFieldCountry)
+}
+
+// SetFloor sets the Floor field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetFloor(floor *string) {
+	p.Floor = floor
+	p.require(paypointAddressRequestFieldFloor)
+}
+
+// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressRequest) SetSuiteApartNumber(suiteApartNumber *string) {
+	p.SuiteApartNumber = suiteApartNumber
+	p.require(paypointAddressRequestFieldSuiteApartNumber)
+}
+
+func (p *PaypointAddressRequest) UnmarshalJSON(data []byte) error {
+	type unmarshaler PaypointAddressRequest
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PaypointAddressRequest(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PaypointAddressRequest) MarshalJSON() ([]byte, error) {
+	type embed PaypointAddressRequest
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*p),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, p.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (p *PaypointAddressRequest) String() string {
+	if p == nil {
+		return "<nil>"
+	}
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
+}
+
+// Standard boarding response envelope wrapping a location's addresses.
+var (
+	paypointAddressSetEnvelopeFieldSuccess = big.NewInt(1 << 0)
+	paypointAddressSetEnvelopeFieldMessage = big.NewInt(1 << 1)
+	paypointAddressSetEnvelopeFieldTraceId = big.NewInt(1 << 2)
+	paypointAddressSetEnvelopeFieldData    = big.NewInt(1 << 3)
+)
+
+type PaypointAddressSetEnvelope struct {
+	// Whether the request succeeded.
+	Success bool `json:"success" url:"success"`
+	// A human-readable result message.
+	Message *string `json:"message,omitempty" url:"message,omitempty"`
+	// The trace identifier for the request, useful for support.
+	TraceId *string `json:"traceId,omitempty" url:"traceId,omitempty"`
+	// The location's addresses.
+	Data *PaypointAddressSetResponse `json:"data,omitempty" url:"data,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PaypointAddressSetEnvelope) GetSuccess() bool {
+	if p == nil {
+		return false
+	}
+	return p.Success
+}
+
+func (p *PaypointAddressSetEnvelope) GetMessage() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Message
+}
+
+func (p *PaypointAddressSetEnvelope) GetTraceId() *string {
+	if p == nil {
+		return nil
+	}
+	return p.TraceId
+}
+
+func (p *PaypointAddressSetEnvelope) GetData() *PaypointAddressSetResponse {
+	if p == nil {
+		return nil
+	}
+	return p.Data
+}
+
+func (p *PaypointAddressSetEnvelope) GetExtraProperties() map[string]interface{} {
+	if p == nil {
+		return nil
+	}
+	return p.extraProperties
+}
+
+func (p *PaypointAddressSetEnvelope) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetSuccess sets the Success field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetEnvelope) SetSuccess(success bool) {
+	p.Success = success
+	p.require(paypointAddressSetEnvelopeFieldSuccess)
+}
+
+// SetMessage sets the Message field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetEnvelope) SetMessage(message *string) {
+	p.Message = message
+	p.require(paypointAddressSetEnvelopeFieldMessage)
+}
+
+// SetTraceId sets the TraceId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetEnvelope) SetTraceId(traceId *string) {
+	p.TraceId = traceId
+	p.require(paypointAddressSetEnvelopeFieldTraceId)
+}
+
+// SetData sets the Data field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetEnvelope) SetData(data *PaypointAddressSetResponse) {
+	p.Data = data
+	p.require(paypointAddressSetEnvelopeFieldData)
+}
+
+func (p *PaypointAddressSetEnvelope) UnmarshalJSON(data []byte) error {
+	type unmarshaler PaypointAddressSetEnvelope
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PaypointAddressSetEnvelope(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PaypointAddressSetEnvelope) MarshalJSON() ([]byte, error) {
+	type embed PaypointAddressSetEnvelope
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*p),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, p.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (p *PaypointAddressSetEnvelope) String() string {
+	if p == nil {
+		return "<nil>"
+	}
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
+}
+
+// A location's own addresses and the address Payabli uses for the location.
+var (
+	paypointAddressSetResponseFieldAddresses       = big.NewInt(1 << 0)
+	paypointAddressSetResponseFieldLocationAddress = big.NewInt(1 << 1)
+	paypointAddressSetResponseFieldLocationSource  = big.NewInt(1 << 2)
+	paypointAddressSetResponseFieldLinks           = big.NewInt(1 << 3)
+)
+
+type PaypointAddressSetResponse struct {
+	// The location's own addresses, from 0 to 5.
+	Addresses []*PaypointAddressResponse `json:"addresses" url:"addresses"`
+	// The address Payabli uses for the location: the location's own
+	// complete `physical` address, or else the business's complete legal
+	// address. Payabli uses it as the paypoint's address elsewhere in the
+	// API, on printed checks, and for payouts. `null` when neither address
+	// is complete.
+	LocationAddress *BusinessAddressResponse `json:"locationAddress,omitempty" url:"locationAddress,omitempty"`
+	// Where `locationAddress` comes from: `paypoint` for the location's own
+	// `physical` address, or `business` for the business's legal address.
+	// `null` when there's no location address.
+	LocationSource *PaypointAddressSetResponseLocationSource `json:"locationSource,omitempty" url:"locationSource,omitempty"`
+	// Hypermedia links for the location's addresses.
+	Links *PaypointAddressLinks `json:"_links" url:"_links"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PaypointAddressSetResponse) GetAddresses() []*PaypointAddressResponse {
+	if p == nil {
+		return nil
+	}
+	return p.Addresses
+}
+
+func (p *PaypointAddressSetResponse) GetLocationAddress() *BusinessAddressResponse {
+	if p == nil {
+		return nil
+	}
+	return p.LocationAddress
+}
+
+func (p *PaypointAddressSetResponse) GetLocationSource() *PaypointAddressSetResponseLocationSource {
+	if p == nil {
+		return nil
+	}
+	return p.LocationSource
+}
+
+func (p *PaypointAddressSetResponse) GetLinks() *PaypointAddressLinks {
+	if p == nil {
+		return nil
+	}
+	return p.Links
+}
+
+func (p *PaypointAddressSetResponse) GetExtraProperties() map[string]interface{} {
+	if p == nil {
+		return nil
+	}
+	return p.extraProperties
+}
+
+func (p *PaypointAddressSetResponse) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetResponse) SetAddresses(addresses []*PaypointAddressResponse) {
+	p.Addresses = addresses
+	p.require(paypointAddressSetResponseFieldAddresses)
+}
+
+// SetLocationAddress sets the LocationAddress field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetResponse) SetLocationAddress(locationAddress *BusinessAddressResponse) {
+	p.LocationAddress = locationAddress
+	p.require(paypointAddressSetResponseFieldLocationAddress)
+}
+
+// SetLocationSource sets the LocationSource field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetResponse) SetLocationSource(locationSource *PaypointAddressSetResponseLocationSource) {
+	p.LocationSource = locationSource
+	p.require(paypointAddressSetResponseFieldLocationSource)
+}
+
+// SetLinks sets the Links field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressSetResponse) SetLinks(links *PaypointAddressLinks) {
+	p.Links = links
+	p.require(paypointAddressSetResponseFieldLinks)
+}
+
+func (p *PaypointAddressSetResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler PaypointAddressSetResponse
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PaypointAddressSetResponse(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PaypointAddressSetResponse) MarshalJSON() ([]byte, error) {
+	type embed PaypointAddressSetResponse
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*p),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, p.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (p *PaypointAddressSetResponse) String() string {
+	if p == nil {
+		return "<nil>"
+	}
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
+}
+
+// Where `locationAddress` comes from: `paypoint` for the location's own
+// `physical` address, or `business` for the business's legal address.
+// `null` when there's no location address.
+type PaypointAddressSetResponseLocationSource string
+
+const (
+	PaypointAddressSetResponseLocationSourcePaypoint PaypointAddressSetResponseLocationSource = "paypoint"
+	PaypointAddressSetResponseLocationSourceBusiness PaypointAddressSetResponseLocationSource = "business"
+)
+
+func NewPaypointAddressSetResponseLocationSourceFromString(s string) (PaypointAddressSetResponseLocationSource, error) {
+	switch s {
+	case "paypoint":
+		return PaypointAddressSetResponseLocationSourcePaypoint, nil
+	case "business":
+		return PaypointAddressSetResponseLocationSourceBusiness, nil
+	}
+	var t PaypointAddressSetResponseLocationSource
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (p PaypointAddressSetResponseLocationSource) Ptr() *PaypointAddressSetResponseLocationSource {
+	return &p
+}
+
 // Fields you can set when you create a paypoint.
 var (
 	paypointWritableFieldsFieldParentPaypointReference = big.NewInt(1 << 0)
@@ -999,6 +1760,7 @@ var (
 	paypointWritableFieldsFieldTimezone                = big.NewInt(1 << 7)
 	paypointWritableFieldsFieldExternalId              = big.NewInt(1 << 8)
 	paypointWritableFieldsFieldCustomData              = big.NewInt(1 << 9)
+	paypointWritableFieldsFieldAddresses               = big.NewInt(1 << 10)
 )
 
 type PaypointWritableFields struct {
@@ -1022,6 +1784,12 @@ type PaypointWritableFields struct {
 	ExternalId *string `json:"externalId,omitempty" url:"externalId,omitempty"`
 	// Arbitrary key-value data you attach to the paypoint.
 	CustomData map[string]any `json:"customData,omitempty" url:"customData,omitempty"`
+	// The location's own addresses, such as the `physical` address where it
+	// operates. Same shape and rules as
+	// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
+	// A location without its own `physical` address uses the business's
+	// legal address.
+	Addresses []*PaypointAddressRequest `json:"addresses,omitempty" url:"addresses,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -1098,6 +1866,13 @@ func (p *PaypointWritableFields) GetCustomData() map[string]any {
 		return nil
 	}
 	return p.CustomData
+}
+
+func (p *PaypointWritableFields) GetAddresses() []*PaypointAddressRequest {
+	if p == nil {
+		return nil
+	}
+	return p.Addresses
 }
 
 func (p *PaypointWritableFields) GetExtraProperties() map[string]interface{} {
@@ -1182,6 +1957,13 @@ func (p *PaypointWritableFields) SetExternalId(externalId *string) {
 func (p *PaypointWritableFields) SetCustomData(customData map[string]any) {
 	p.CustomData = customData
 	p.require(paypointWritableFieldsFieldCustomData)
+}
+
+// SetAddresses sets the Addresses field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointWritableFields) SetAddresses(addresses []*PaypointAddressRequest) {
+	p.Addresses = addresses
+	p.require(paypointWritableFieldsFieldAddresses)
 }
 
 func (p *PaypointWritableFields) UnmarshalJSON(data []byte) error {

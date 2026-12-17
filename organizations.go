@@ -720,7 +720,7 @@ type CreateOrganizationWithInlineBusiness struct {
 	ExternalId *string `json:"externalId,omitempty" url:"externalId,omitempty"`
 	// Arbitrary key-value data you attach to the organization.
 	CustomData map[string]any `json:"customData,omitempty" url:"customData,omitempty"`
-	// The business to create inline for the organization. An organization isn't underwritten, so the business needs only the fields that creating a business requires. Include basic details such as `addressDetails`, `emails`, and `phone` when you have them.
+	// The business to create inline for the organization. An organization isn't underwritten, so the business needs only the fields that creating a business requires. Include basic details such as `legalAddress`, `emails`, and `phone` when you have them.
 	Business *CreateBusinessRequest `json:"business" url:"business"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted

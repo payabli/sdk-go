@@ -10,13 +10,14 @@ import (
 )
 
 var (
-	vendorEnrichRequestFieldVendorId             = big.NewInt(1 << 0)
-	vendorEnrichRequestFieldScope                = big.NewInt(1 << 1)
-	vendorEnrichRequestFieldApplyEnrichmentData  = big.NewInt(1 << 2)
-	vendorEnrichRequestFieldScheduleCallIfNeeded = big.NewInt(1 << 3)
-	vendorEnrichRequestFieldInvoiceFile          = big.NewInt(1 << 4)
-	vendorEnrichRequestFieldBillId               = big.NewInt(1 << 5)
-	vendorEnrichRequestFieldFallbackMethod       = big.NewInt(1 << 6)
+	vendorEnrichRequestFieldVendorId              = big.NewInt(1 << 0)
+	vendorEnrichRequestFieldScope                 = big.NewInt(1 << 1)
+	vendorEnrichRequestFieldApplyEnrichmentData   = big.NewInt(1 << 2)
+	vendorEnrichRequestFieldOverwriteExistingData = big.NewInt(1 << 3)
+	vendorEnrichRequestFieldScheduleCallIfNeeded  = big.NewInt(1 << 4)
+	vendorEnrichRequestFieldInvoiceFile           = big.NewInt(1 << 5)
+	vendorEnrichRequestFieldBillId                = big.NewInt(1 << 6)
+	vendorEnrichRequestFieldFallbackMethod        = big.NewInt(1 << 7)
 )
 
 type VendorEnrichRequest struct {
@@ -24,8 +25,17 @@ type VendorEnrichRequest struct {
 	VendorId int64 `json:"vendorId" url:"-"`
 	// Enrichment stages to run. Valid values are `invoice_scan` and `web_search`. Stages run in order: invoice scan first, then web search. If the vendor becomes payout-ready after invoice scan, web search is skipped.
 	Scope []string `json:"scope,omitempty" url:"-"`
-	// When `true` (the default), extracted data is automatically written to the vendor record. Only empty fields are populated, existing values are never overwritten. When `false`, the vendor record isn't modified. In both cases, `enrichmentData` in the response contains the extracted results. Use `false` for UI flows where users review and confirm changes before applying them with the update vendor endpoint.
+	// When `true` (the default), extracted data is automatically written to the vendor record. By default, only empty fields are populated. To replace existing values, set `overwriteExistingData` to `true`. When `false`, the vendor record isn't modified. In both cases, `enrichmentData` in the response contains the extracted results. Use `false` for UI flows where users review and confirm changes before applying them with the update vendor endpoint.
+	//
+	// Enrichment never writes the vendor's remit fields (`remitAddress1`, `remitAddress2`, `remitCity`, `remitState`, `remitZip`, `remitCountry`, and `RemitEmail`). Use the update vendor endpoint to set them.
 	ApplyEnrichmentData *bool `json:"applyEnrichmentData,omitempty" url:"-"`
+	// When `true` and `applyEnrichmentData` is `true`, enriched values replace the vendor's existing general address, phone, and email. When `false` (the default), enrichment only fills empty fields. Ignored when `applyEnrichmentData` is `false`.
+	//
+	// When `true`:
+	// - The address is replaced as a whole, and only when the enriched address is complete (street, city, state, and ZIP code). `Address1`, `City`, `State`, `Zip`, and `Country` are replaced together, and `Address2` is cleared. If the enriched address has no country, the existing country is cleared. An incomplete enriched address only fills empty fields.
+	// - When `scope` includes both `invoice_scan` and `web_search`, web search doesn't overwrite a field that the invoice scan wrote in the same request. If the invoice scan wrote any address field, web search doesn't change the address.
+	// - The requested stages run even if the vendor matches an enriched vendor in the Payabli vendor network, and they're billed like any other request. If none of the stages succeeds, the response returns the network data with `status` set to `completed_from_network`.
+	OverwriteExistingData *bool `json:"overwriteExistingData,omitempty" url:"-"`
 	// When `true`, Payabli schedules an AI outreach call to the vendor if the enrichment stages return insufficient payment acceptance info. The call collects the vendor's preferred payment method and contact email. This is the third enrichment stage and is opt-in at the org level. See the schedule outreach call endpoint for behavior and requirements.
 	ScheduleCallIfNeeded *bool `json:"scheduleCallIfNeeded,omitempty" url:"-"`
 	// PDF invoice file, Base64-encoded. Required when `scope` includes `invoice_scan`.
@@ -65,6 +75,13 @@ func (v *VendorEnrichRequest) SetScope(scope []string) {
 func (v *VendorEnrichRequest) SetApplyEnrichmentData(applyEnrichmentData *bool) {
 	v.ApplyEnrichmentData = applyEnrichmentData
 	v.require(vendorEnrichRequestFieldApplyEnrichmentData)
+}
+
+// SetOverwriteExistingData sets the OverwriteExistingData field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (v *VendorEnrichRequest) SetOverwriteExistingData(overwriteExistingData *bool) {
+	v.OverwriteExistingData = overwriteExistingData
+	v.require(vendorEnrichRequestFieldOverwriteExistingData)
 }
 
 // SetScheduleCallIfNeeded sets the ScheduleCallIfNeeded field and marks it as non-optional;
@@ -1916,12 +1933,14 @@ var (
 	vendorEnrichResponseDataFieldStagesTriggered   = big.NewInt(1 << 2)
 	vendorEnrichResponseDataFieldVendorPayoutReady = big.NewInt(1 << 3)
 	vendorEnrichResponseDataFieldEnrichmentData    = big.NewInt(1 << 4)
+	vendorEnrichResponseDataFieldFieldsUpdated     = big.NewInt(1 << 5)
+	vendorEnrichResponseDataFieldFieldsSkipped     = big.NewInt(1 << 6)
 )
 
 type VendorEnrichResponseData struct {
 	// Unique identifier for this enrichment run. Format: `enrich-{vendorId}-{8-char hex}`.
 	EnrichmentId *string `json:"enrichmentId,omitempty" url:"enrichmentId,omitempty"`
-	// Final enrichment status. Values are `completed` (vendor is payout-ready), `completed_from_network` (vendor was already enriched in the Payabli vendor network, no AI processing needed), or `insufficient` (all stages ran but the vendor still lacks sufficient payment data).
+	// Final enrichment status. Values are `completed` (vendor is payout-ready), `completed_from_network` (vendor was already enriched in the Payabli vendor network, no AI processing needed; with `overwriteExistingData`, the requested stages ran but none succeeded, so the response uses the network data), or `insufficient` (all stages ran but the vendor still lacks sufficient payment data).
 	Status *string `json:"status,omitempty" url:"status,omitempty"`
 	// Stages that ran successfully. A stage is only listed here if it returned a successful response. Failed stages are excluded.
 	StagesTriggered []string `json:"stagesTriggered,omitempty" url:"stagesTriggered,omitempty"`
@@ -1929,6 +1948,14 @@ type VendorEnrichResponseData struct {
 	VendorPayoutReady *bool `json:"vendorPayoutReady,omitempty" url:"vendorPayoutReady,omitempty"`
 	// Raw extraction results from the enrichment stages that ran.
 	EnrichmentData *VendorEnrichmentData `json:"enrichmentData,omitempty" url:"enrichmentData,omitempty"`
+	// Vendor fields that this run wrote to the vendor record. Possible values are `Address1`, `Address2`, `City`, `State`, `Zip`, `Country`, `Phone`, and `Email`. A field written by any stage of the run appears only here, not in `fieldsSkipped`.
+	//
+	// `null` when the run didn't apply data: when `applyEnrichmentData` is `false`, or when `status` is `completed_from_network`.
+	FieldsUpdated []string `json:"fieldsUpdated,omitempty" url:"fieldsUpdated,omitempty"`
+	// Vendor fields where enrichment found a different value but didn't write it. This happens when the field already had a value and `overwriteExistingData` was `false`, when the enriched address was incomplete, or when the invoice scan in the same run wrote the field. Uses the same values as `fieldsUpdated`.
+	//
+	// An enriched value that matches the value on file appears in neither list. Matching ignores case and surrounding spaces, and phone numbers match when their digits match. `null` in the same cases as `fieldsUpdated`.
+	FieldsSkipped []string `json:"fieldsSkipped,omitempty" url:"fieldsSkipped,omitempty"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -1970,6 +1997,20 @@ func (v *VendorEnrichResponseData) GetEnrichmentData() *VendorEnrichmentData {
 		return nil
 	}
 	return v.EnrichmentData
+}
+
+func (v *VendorEnrichResponseData) GetFieldsUpdated() []string {
+	if v == nil {
+		return nil
+	}
+	return v.FieldsUpdated
+}
+
+func (v *VendorEnrichResponseData) GetFieldsSkipped() []string {
+	if v == nil {
+		return nil
+	}
+	return v.FieldsSkipped
 }
 
 func (v *VendorEnrichResponseData) GetExtraProperties() map[string]interface{} {
@@ -2019,6 +2060,20 @@ func (v *VendorEnrichResponseData) SetVendorPayoutReady(vendorPayoutReady *bool)
 func (v *VendorEnrichResponseData) SetEnrichmentData(enrichmentData *VendorEnrichmentData) {
 	v.EnrichmentData = enrichmentData
 	v.require(vendorEnrichResponseDataFieldEnrichmentData)
+}
+
+// SetFieldsUpdated sets the FieldsUpdated field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (v *VendorEnrichResponseData) SetFieldsUpdated(fieldsUpdated []string) {
+	v.FieldsUpdated = fieldsUpdated
+	v.require(vendorEnrichResponseDataFieldFieldsUpdated)
+}
+
+// SetFieldsSkipped sets the FieldsSkipped field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (v *VendorEnrichResponseData) SetFieldsSkipped(fieldsSkipped []string) {
+	v.FieldsSkipped = fieldsSkipped
+	v.require(vendorEnrichResponseDataFieldFieldsSkipped)
 }
 
 func (v *VendorEnrichResponseData) UnmarshalJSON(data []byte) error {

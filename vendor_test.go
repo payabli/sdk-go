@@ -34,6 +34,14 @@ func TestSettersVendorEnrichRequest(t *testing.T) {
 		assert.NotNil(t, obj.explicitFields)
 	})
 
+	t.Run("SetOverwriteExistingData", func(t *testing.T) {
+		obj := &VendorEnrichRequest{}
+		var fernTestValueOverwriteExistingData *bool
+		obj.SetOverwriteExistingData(fernTestValueOverwriteExistingData)
+		assert.Equal(t, fernTestValueOverwriteExistingData, obj.OverwriteExistingData)
+		assert.NotNil(t, obj.explicitFields)
+	})
+
 	t.Run("SetScheduleCallIfNeeded", func(t *testing.T) {
 		obj := &VendorEnrichRequest{}
 		var fernTestValueScheduleCallIfNeeded *bool
@@ -139,6 +147,37 @@ func TestSettersMarkExplicitVendorEnrichRequest(t *testing.T) {
 
 		// Act
 		obj.SetApplyEnrichmentData(fernTestValueApplyEnrichmentData)
+
+		// Assert - object with explicitly set field can be marshaled/unmarshaled
+		bytes, err := json.Marshal(obj)
+		require.NoError(t, err, "marshaling should succeed for test setup")
+
+		// This test ensures JSON marshaling and unmarshaling succeed when the field has a zero/nil value
+		// Detect if marshaled JSON is an object or primitive to use correct unmarshal target
+		if len(bytes) > 0 && bytes[0] == '{' {
+			// JSON object - unmarshal into map
+			var unmarshaled map[string]interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		} else {
+			// JSON primitive (string, number, boolean, null) - unmarshal into interface{}
+			var unmarshaled interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		}
+
+		// Note: This does not explicitly assert the presence of a specific JSON field
+		// It verifies that setting a field via setter allows successful JSON round-trip
+	})
+
+	t.Run("SetOverwriteExistingData_MarksExplicit", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichRequest{}
+		var fernTestValueOverwriteExistingData *bool
+
+		// Act
+		obj.SetOverwriteExistingData(fernTestValueOverwriteExistingData)
 
 		// Assert - object with explicitly set field can be marshaled/unmarshaled
 		bytes, err := json.Marshal(obj)
@@ -5523,6 +5562,22 @@ func TestSettersVendorEnrichResponseData(t *testing.T) {
 		assert.NotNil(t, obj.explicitFields)
 	})
 
+	t.Run("SetFieldsUpdated", func(t *testing.T) {
+		obj := &VendorEnrichResponseData{}
+		var fernTestValueFieldsUpdated []string
+		obj.SetFieldsUpdated(fernTestValueFieldsUpdated)
+		assert.Equal(t, fernTestValueFieldsUpdated, obj.FieldsUpdated)
+		assert.NotNil(t, obj.explicitFields)
+	})
+
+	t.Run("SetFieldsSkipped", func(t *testing.T) {
+		obj := &VendorEnrichResponseData{}
+		var fernTestValueFieldsSkipped []string
+		obj.SetFieldsSkipped(fernTestValueFieldsSkipped)
+		assert.Equal(t, fernTestValueFieldsSkipped, obj.FieldsSkipped)
+		assert.NotNil(t, obj.explicitFields)
+	})
+
 }
 
 func TestGettersVendorEnrichResponseData(t *testing.T) {
@@ -5691,6 +5746,72 @@ func TestGettersVendorEnrichResponseData(t *testing.T) {
 		_ = obj.GetEnrichmentData() // Should return zero value
 	})
 
+	t.Run("GetFieldsUpdated", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		var expected []string
+		obj.FieldsUpdated = expected
+
+		// Act & Assert
+		assert.Equal(t, expected, obj.GetFieldsUpdated(), "getter should return the property value")
+	})
+
+	t.Run("GetFieldsUpdated_NilValue", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		obj.FieldsUpdated = nil
+
+		// Act & Assert
+		assert.Nil(t, obj.GetFieldsUpdated(), "getter should return nil when property is nil")
+	})
+
+	t.Run("GetFieldsUpdated_NilReceiver", func(t *testing.T) {
+		t.Parallel()
+		var obj *VendorEnrichResponseData
+		// Should not panic - getters should handle nil receiver gracefully
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("Getter panicked on nil receiver: %v", r)
+			}
+		}()
+		_ = obj.GetFieldsUpdated() // Should return zero value
+	})
+
+	t.Run("GetFieldsSkipped", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		var expected []string
+		obj.FieldsSkipped = expected
+
+		// Act & Assert
+		assert.Equal(t, expected, obj.GetFieldsSkipped(), "getter should return the property value")
+	})
+
+	t.Run("GetFieldsSkipped_NilValue", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		obj.FieldsSkipped = nil
+
+		// Act & Assert
+		assert.Nil(t, obj.GetFieldsSkipped(), "getter should return nil when property is nil")
+	})
+
+	t.Run("GetFieldsSkipped_NilReceiver", func(t *testing.T) {
+		t.Parallel()
+		var obj *VendorEnrichResponseData
+		// Should not panic - getters should handle nil receiver gracefully
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("Getter panicked on nil receiver: %v", r)
+			}
+		}()
+		_ = obj.GetFieldsSkipped() // Should return zero value
+	})
+
 }
 
 func TestSettersMarkExplicitVendorEnrichResponseData(t *testing.T) {
@@ -5826,6 +5947,68 @@ func TestSettersMarkExplicitVendorEnrichResponseData(t *testing.T) {
 
 		// Act
 		obj.SetEnrichmentData(fernTestValueEnrichmentData)
+
+		// Assert - object with explicitly set field can be marshaled/unmarshaled
+		bytes, err := json.Marshal(obj)
+		require.NoError(t, err, "marshaling should succeed for test setup")
+
+		// This test ensures JSON marshaling and unmarshaling succeed when the field has a zero/nil value
+		// Detect if marshaled JSON is an object or primitive to use correct unmarshal target
+		if len(bytes) > 0 && bytes[0] == '{' {
+			// JSON object - unmarshal into map
+			var unmarshaled map[string]interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		} else {
+			// JSON primitive (string, number, boolean, null) - unmarshal into interface{}
+			var unmarshaled interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		}
+
+		// Note: This does not explicitly assert the presence of a specific JSON field
+		// It verifies that setting a field via setter allows successful JSON round-trip
+	})
+
+	t.Run("SetFieldsUpdated_MarksExplicit", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		var fernTestValueFieldsUpdated []string
+
+		// Act
+		obj.SetFieldsUpdated(fernTestValueFieldsUpdated)
+
+		// Assert - object with explicitly set field can be marshaled/unmarshaled
+		bytes, err := json.Marshal(obj)
+		require.NoError(t, err, "marshaling should succeed for test setup")
+
+		// This test ensures JSON marshaling and unmarshaling succeed when the field has a zero/nil value
+		// Detect if marshaled JSON is an object or primitive to use correct unmarshal target
+		if len(bytes) > 0 && bytes[0] == '{' {
+			// JSON object - unmarshal into map
+			var unmarshaled map[string]interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		} else {
+			// JSON primitive (string, number, boolean, null) - unmarshal into interface{}
+			var unmarshaled interface{}
+			err = json.Unmarshal(bytes, &unmarshaled)
+			require.NoError(t, err, "unmarshaling should succeed for test verification")
+		}
+
+		// Note: This does not explicitly assert the presence of a specific JSON field
+		// It verifies that setting a field via setter allows successful JSON round-trip
+	})
+
+	t.Run("SetFieldsSkipped_MarksExplicit", func(t *testing.T) {
+		t.Parallel()
+		// Arrange
+		obj := &VendorEnrichResponseData{}
+		var fernTestValueFieldsSkipped []string
+
+		// Act
+		obj.SetFieldsSkipped(fernTestValueFieldsSkipped)
 
 		// Assert - object with explicitly set field can be marshaled/unmarshaled
 		bytes, err := json.Marshal(obj)

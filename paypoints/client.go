@@ -77,6 +77,10 @@ func (c *Client) ListPaypoints(
 // one of `businessReference` (an existing business) or `business` (to
 // create the business inline).
 //
+// To give the location its own addresses, such as the `physical`
+// address where it operates, send `addresses`. A location without its
+// own `physical` address uses the business's legal address.
+//
 // Example:
 //
 //	request := &payabli.CreatePaypointPaypointsRequest{
@@ -173,6 +177,121 @@ func (c *Client) UpdatePaypoint(
 		ctx,
 		paypointReference,
 		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Returns a location's own addresses and the address Payabli uses for
+// the location. `locationAddress` is the location's own complete
+// `physical` address, or else the business's complete legal address.
+// `locationSource` says which one it is.
+//
+// Example:
+//
+//	client.Paypoints.GetPaypointAddresses(
+//	    context.TODO(),
+//	    "019ff3a8-2c41-7b0e-9d52-6e1f0c84a7b3",
+//	)
+func (c *Client) GetPaypointAddresses(
+	ctx context.Context,
+	// The paypoint reference.
+	paypointReference string,
+	opts ...option.RequestOption,
+) (*payabli.PaypointAddressSetEnvelope, error) {
+	response, err := c.WithRawResponse.GetPaypointAddresses(
+		ctx,
+		paypointReference,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Replaces all of a location's own addresses with the `addresses` you
+// send. Send an empty array to remove them all. Sending the same set
+// again changes nothing.
+//
+// A location can have from 0 to 5 addresses, with at most one of each
+// type, and each address must be complete. A location can't have a
+// `legal` address, because the legal address belongs to the business.
+//
+// Changing the location's `physical` address changes the address
+// Payabli uses for the location, including on printed checks and for
+// payouts. If the location's business is deactivated, the request
+// returns `409`.
+//
+// Example:
+//
+//	request := &payabli.ReplacePaypointAddressesRequest{
+//	    Addresses: []*payabli.PaypointAddressRequest{
+//	        &payabli.PaypointAddressRequest{
+//	            Type: payabli.PaypointAddressTypePhysical,
+//	            Location: payabli.BusinessAddressLocationRetail.Ptr(),
+//	            AddressLine1: "88 Greenwich St",
+//	            CityLocality: "New York",
+//	            StateProvince: "NY",
+//	            PostalCode: "10006",
+//	            Country: "US",
+//	        },
+//	        &payabli.PaypointAddressRequest{
+//	            Type: payabli.PaypointAddressTypeMailing,
+//	            AddressLine1: "PO Box 1234",
+//	            CityLocality: "New York",
+//	            StateProvince: "NY",
+//	            PostalCode: "10008",
+//	            Country: "US",
+//	        },
+//	    },
+//	}
+//	client.Paypoints.ReplacePaypointAddresses(
+//	    context.TODO(),
+//	    "019ff3a8-2c41-7b0e-9d52-6e1f0c84a7b3",
+//	    request,
+//	)
+func (c *Client) ReplacePaypointAddresses(
+	ctx context.Context,
+	// The paypoint reference.
+	paypointReference string,
+	request *payabli.ReplacePaypointAddressesRequest,
+	opts ...option.RequestOption,
+) (*payabli.PaypointAddressSetEnvelope, error) {
+	response, err := c.WithRawResponse.ReplacePaypointAddresses(
+		ctx,
+		paypointReference,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
+}
+
+// Removes all of a location's own addresses. The location then uses the
+// business's legal address. If the location's business is deactivated,
+// the request returns `409`.
+//
+// Example:
+//
+//	client.Paypoints.DeletePaypointAddresses(
+//	    context.TODO(),
+//	    "019ff3a8-2c41-7b0e-9d52-6e1f0c84a7b3",
+//	)
+func (c *Client) DeletePaypointAddresses(
+	ctx context.Context,
+	// The paypoint reference.
+	paypointReference string,
+	opts ...option.RequestOption,
+) (*payabli.PaypointAddressSetEnvelope, error) {
+	response, err := c.WithRawResponse.DeletePaypointAddresses(
+		ctx,
+		paypointReference,
 		opts...,
 	)
 	if err != nil {

@@ -55,7 +55,7 @@ func (c *ConflictError) Unwrap() error {
 	return c.APIError
 }
 
-// The token is missing the `invoices_update` permission. The response body is empty.
+// Insufficient permissions to initialize session.
 type ForbiddenError struct {
 	*core.APIError
 	Body any
@@ -203,11 +203,11 @@ func (t *TooManyRequestsError) Unwrap() error {
 // Unauthorized request.
 type UnauthorizedError struct {
 	*core.APIError
-	Body *PayabliErrorBody
+	Body any
 }
 
 func (u *UnauthorizedError) UnmarshalJSON(data []byte) error {
-	var body *PayabliErrorBody
+	var body any
 	if err := json.Unmarshal(data, &body); err != nil {
 		return err
 	}

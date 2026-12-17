@@ -149,7 +149,7 @@ func (c *Client) AddInvoice(
 	return response.Body, nil
 }
 
-// Retrieves a file attached to an invoice.
+// Retrieves a file attached to an invoice. A public API token or a temporary token gets HTTP `403 Forbidden` with no file. See [API tokens](/developers/api-tokens#personal-data-and-public-or-temporary-tokens).
 //
 // Example:
 //
@@ -215,7 +215,7 @@ func (c *Client) DeleteAttachedFromInvoice(
 	return response.Body, nil
 }
 
-// Retrieves a single invoice by ID.
+// Retrieves a single invoice by ID. With a public API token or a temporary token, personal fields return `null`. See [API tokens](/developers/api-tokens#personal-data-and-public-or-temporary-tokens).
 //
 // Example:
 //

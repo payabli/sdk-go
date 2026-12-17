@@ -98,6 +98,16 @@ func (c *Client) ListBusinesses(
 //	    Emails: []string{
 //	        "ops@example.com",
 //	    },
+//	    LegalAddress: &payabli.LegalAddress{
+//	        AddressLine1: "200 Sesame Blvd",
+//	        AddressLine2: payabli.String(
+//	            "Suite 150",
+//	        ),
+//	        CityLocality: "New York",
+//	        StateProvince: "NY",
+//	        PostalCode: "10001",
+//	        Country: "US",
+//	    },
 //	    PaymentMethods: []*payabli.BusinessPaymentMethod{
 //	        &payabli.BusinessPaymentMethod{
 //	            Type: payabli.String(
@@ -245,7 +255,9 @@ func (c *Client) DeactivateBusiness(
 	return response.Body, nil
 }
 
-// Applies a partial update to a business. Send only the fields you want to change.
+// Applies a partial update to a business. Send only the fields you want
+// to change. To change the business's legal address, send
+// `legalAddress` with the parts you want to change.
 //
 // Example:
 //
@@ -303,7 +315,14 @@ func (c *Client) GetBusinessUnmasked(
 	return response.Body, nil
 }
 
-// Lists the addresses on a business. Each address is identified by its `businessAddressReference`.
+// Returns the business's legal address and the addresses that belong to
+// each of its locations (paypoints). Only locations that have their own
+// addresses are listed, oldest first. The response isn't paged.
+//
+// To change the legal address, use
+// [Update a business](/developers/api-reference/businesses/update-a-business)
+// with `legalAddress`. To manage one location's addresses, use
+// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
 //
 // Example:
 //
@@ -320,136 +339,6 @@ func (c *Client) ListBusinessAddresses(
 	response, err := c.WithRawResponse.ListBusinessAddresses(
 		ctx,
 		businessReference,
-		opts...,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return response.Body, nil
-}
-
-// Adds an address to a business. Returns the new address and its `businessAddressReference`.
-//
-// Example:
-//
-//	request := &payabli.CreateBusinessAddressRequest{
-//	    Type: payabli.AddressTypeMailing,
-//	    Location: payabli.BusinessAddressLocationWarehouse.Ptr(),
-//	    AddressLine1: "202 Warehouse Ln",
-//	    CityLocality: "Austin",
-//	    StateProvince: "TX",
-//	    PostalCode: "73302",
-//	    Country: "US",
-//	}
-//	client.Businesses.CreateBusinessAddress(
-//	    context.TODO(),
-//	    "019fed1a-3d6e-75d3-a81e-cba3874b0a55",
-//	    request,
-//	)
-func (c *Client) CreateBusinessAddress(
-	ctx context.Context,
-	// The business reference (`businessUuid`).
-	businessReference string,
-	request *payabli.CreateBusinessAddressRequest,
-	opts ...option.RequestOption,
-) (*payabli.BusinessAddressEnvelope, error) {
-	response, err := c.WithRawResponse.CreateBusinessAddress(
-		ctx,
-		businessReference,
-		request,
-		opts...,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return response.Body, nil
-}
-
-// Retrieves a single business address by its `businessAddressReference`.
-//
-// Example:
-//
-//	client.Businesses.GetBusinessAddress(
-//	    context.TODO(),
-//	    "019fed1a-3d6e-75d3-a81e-cba3874b0a55",
-//	    "019fed1a-84a6-7043-a6c0-e8aa2d4bec36",
-//	)
-func (c *Client) GetBusinessAddress(
-	ctx context.Context,
-	// The business reference (`businessUuid`).
-	businessReference string,
-	// The business address reference.
-	businessAddressReference string,
-	opts ...option.RequestOption,
-) (*payabli.BusinessAddressEnvelope, error) {
-	response, err := c.WithRawResponse.GetBusinessAddress(
-		ctx,
-		businessReference,
-		businessAddressReference,
-		opts...,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return response.Body, nil
-}
-
-// Removes an address from a business.
-//
-// Example:
-//
-//	client.Businesses.DeleteBusinessAddress(
-//	    context.TODO(),
-//	    "019fed1a-3d6e-75d3-a81e-cba3874b0a55",
-//	    "019fed1a-67d6-768a-b4cc-29d4299e21d9",
-//	)
-func (c *Client) DeleteBusinessAddress(
-	ctx context.Context,
-	// The business reference (`businessUuid`).
-	businessReference string,
-	// The business address reference.
-	businessAddressReference string,
-	opts ...option.RequestOption,
-) (*payabli.BusinessAddressDeletedEnvelope, error) {
-	response, err := c.WithRawResponse.DeleteBusinessAddress(
-		ctx,
-		businessReference,
-		businessAddressReference,
-		opts...,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return response.Body, nil
-}
-
-// Applies a partial update to a business address. Send only the fields you want to change; omitted fields are kept.
-//
-// Example:
-//
-//	request := &payabli.UpdateBusinessAddressRequest{
-//	    Type: payabli.AddressTypeBilling.Ptr(),
-//	}
-//	client.Businesses.UpdateBusinessAddress(
-//	    context.TODO(),
-//	    "019fed1a-3d6e-75d3-a81e-cba3874b0a55",
-//	    "019fed1a-67d6-768a-b4cc-29d4299e21d9",
-//	    request,
-//	)
-func (c *Client) UpdateBusinessAddress(
-	ctx context.Context,
-	// The business reference (`businessUuid`).
-	businessReference string,
-	// The business address reference.
-	businessAddressReference string,
-	request *payabli.UpdateBusinessAddressRequest,
-	opts ...option.RequestOption,
-) (*payabli.BusinessAddressEnvelope, error) {
-	response, err := c.WithRawResponse.UpdateBusinessAddress(
-		ctx,
-		businessReference,
-		businessAddressReference,
-		request,
 		opts...,
 	)
 	if err != nil {

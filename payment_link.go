@@ -13,6 +13,7 @@ var (
 	payLinkDataBillFieldIdempotencyKey = big.NewInt(1 << 0)
 	payLinkDataBillFieldAmountFixed    = big.NewInt(1 << 1)
 	payLinkDataBillFieldMail2          = big.NewInt(1 << 2)
+	payLinkDataBillFieldExpirationDate = big.NewInt(1 << 3)
 )
 
 type PayLinkDataBill struct {
@@ -21,8 +22,19 @@ type PayLinkDataBill struct {
 	// Indicates whether customer can modify the payment amount. A value of `true` means the amount isn't modifiable, a value `false` means the payor can modify the amount to pay.
 	AmountFixed *bool `json:"-" url:"amountFixed,omitempty"`
 	// List of recipient email addresses. When there is more than one, separate them by a semicolon (;).
-	Mail2 *string                    `json:"-" url:"mail2,omitempty"`
-	Body  *PaymentPageRequestBodyOut `json:"-" url:"-"`
+	Mail2 *string `json:"-" url:"mail2,omitempty"`
+	// The date the payment link expires, in `YYYY-MM-DD` format. It must be
+	// after today (UTC), or the request fails with `Expiration date must be
+	// in the future.` The link expires at the start of that day, so a vendor can
+	// use it through the day before. To keep a link open through a given
+	// day, set `expirationDate` to the day after.
+	//
+	// If you leave it out and Payabli emails the link, Payabli sets the
+	// link to expire 30 days after the send. If
+	// you leave it out and Payabli never emails the link, the link doesn't
+	// expire.
+	ExpirationDate *string                    `json:"-" url:"expirationDate,omitempty"`
+	Body           *PaymentPageRequestBodyOut `json:"-" url:"-"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -56,6 +68,13 @@ func (p *PayLinkDataBill) SetMail2(mail2 *string) {
 	p.require(payLinkDataBillFieldMail2)
 }
 
+// SetExpirationDate sets the ExpirationDate field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataBill) SetExpirationDate(expirationDate *string) {
+	p.ExpirationDate = expirationDate
+	p.require(payLinkDataBillFieldExpirationDate)
+}
+
 func (p *PayLinkDataBill) UnmarshalJSON(data []byte) error {
 	body := new(PaymentPageRequestBodyOut)
 	if err := json.Unmarshal(data, &body); err != nil {
@@ -70,10 +89,11 @@ func (p *PayLinkDataBill) MarshalJSON() ([]byte, error) {
 }
 
 var (
-	payLinkDataOutFieldEntryPoint   = big.NewInt(1 << 0)
-	payLinkDataOutFieldVendorNumber = big.NewInt(1 << 1)
-	payLinkDataOutFieldMail2        = big.NewInt(1 << 2)
-	payLinkDataOutFieldAmountFixed  = big.NewInt(1 << 3)
+	payLinkDataOutFieldEntryPoint     = big.NewInt(1 << 0)
+	payLinkDataOutFieldVendorNumber   = big.NewInt(1 << 1)
+	payLinkDataOutFieldMail2          = big.NewInt(1 << 2)
+	payLinkDataOutFieldAmountFixed    = big.NewInt(1 << 3)
+	payLinkDataOutFieldExpirationDate = big.NewInt(1 << 4)
 )
 
 type PayLinkDataOut struct {
@@ -84,8 +104,19 @@ type PayLinkDataOut struct {
 	// List of recipient email addresses. When there is more than one, separate them by a semicolon (;).
 	Mail2 *string `json:"-" url:"mail2,omitempty"`
 	// Indicates whether customer can modify the payment amount. A value of `true` means the amount isn't modifiable, a value `false` means the payor can modify the amount to pay.
-	AmountFixed *string                    `json:"-" url:"amountFixed,omitempty"`
-	Body        *PaymentPageRequestBodyOut `json:"-" url:"-"`
+	AmountFixed *string `json:"-" url:"amountFixed,omitempty"`
+	// The date the payment link expires, in `YYYY-MM-DD` format. It must be
+	// after today (UTC), or the request fails with `Expiration date must be
+	// in the future.` The link expires at the start of that day, so a vendor can
+	// use it through the day before. To keep a link open through a given
+	// day, set `expirationDate` to the day after.
+	//
+	// If you leave it out and Payabli emails the link, Payabli sets the
+	// link to expire 30 days after the send. If
+	// you leave it out and Payabli never emails the link, the link doesn't
+	// expire.
+	ExpirationDate *string                    `json:"-" url:"expirationDate,omitempty"`
+	Body           *PaymentPageRequestBodyOut `json:"-" url:"-"`
 
 	// Private bitmask of fields set to an explicit value and therefore not to be omitted
 	explicitFields *big.Int `json:"-" url:"-"`
@@ -126,6 +157,13 @@ func (p *PayLinkDataOut) SetAmountFixed(amountFixed *string) {
 	p.require(payLinkDataOutFieldAmountFixed)
 }
 
+// SetExpirationDate sets the ExpirationDate field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataOut) SetExpirationDate(expirationDate *string) {
+	p.ExpirationDate = expirationDate
+	p.require(payLinkDataOutFieldExpirationDate)
+}
+
 func (p *PayLinkDataOut) UnmarshalJSON(data []byte) error {
 	body := new(PaymentPageRequestBodyOut)
 	if err := json.Unmarshal(data, &body); err != nil {
@@ -136,6 +174,107 @@ func (p *PayLinkDataOut) UnmarshalJSON(data []byte) error {
 }
 
 func (p *PayLinkDataOut) MarshalJSON() ([]byte, error) {
+	return json.Marshal(p.Body)
+}
+
+var (
+	payLinkDataMultipleBillsFieldIdempotencyKey = big.NewInt(1 << 0)
+	payLinkDataMultipleBillsFieldEntryPoint     = big.NewInt(1 << 1)
+	payLinkDataMultipleBillsFieldBillIds        = big.NewInt(1 << 2)
+	payLinkDataMultipleBillsFieldMail2          = big.NewInt(1 << 3)
+	payLinkDataMultipleBillsFieldAmountFixed    = big.NewInt(1 << 4)
+	payLinkDataMultipleBillsFieldExpirationDate = big.NewInt(1 << 5)
+)
+
+type PayLinkDataMultipleBills struct {
+	// _Optional but recommended_ A unique ID that you can include to prevent duplicating objects or transactions in the case that a request is sent more than once. This key isn't generated in Payabli, you must generate it yourself. This key persists for 2 minutes. After 2 minutes, you can reuse the key if needed.
+	IdempotencyKey *IdempotencyKey `json:"-" url:"-"`
+	// The entity's entrypoint identifier. [Learn more](/developers/api-reference/api-overview#entrypoint-vs-entry)
+	EntryPoint Entry `json:"-" url:"entryPoint"`
+	// The Payabli IDs of the bills to pay, from 2 to 50. Repeat the
+	// parameter for each bill, for example `?billIds=54323&billIds=54324`.
+	// Duplicate IDs are removed before the bills are counted.
+	BillIds []*int `json:"-" url:"billIds,omitempty"`
+	// List of recipient email addresses. When there is more than one, separate them by a semicolon (;).
+	Mail2 *string `json:"-" url:"mail2,omitempty"`
+	// Indicates whether customer can modify the payment amount. A value of `true` means the amount isn't modifiable, a value `false` means the payor can modify the amount to pay.
+	AmountFixed *bool `json:"-" url:"amountFixed,omitempty"`
+	// The date the payment link expires, in `YYYY-MM-DD` format. It must be
+	// after today (UTC), or the request fails with `Expiration date must be
+	// in the future.` The link expires at the start of that day, so a vendor can
+	// use it through the day before. To keep a link open through a given
+	// day, set `expirationDate` to the day after.
+	//
+	// If you leave it out and Payabli emails the link, Payabli sets the
+	// link to expire 30 days after the send. If
+	// you leave it out and Payabli never emails the link, the link doesn't
+	// expire.
+	ExpirationDate *string                    `json:"-" url:"expirationDate,omitempty"`
+	Body           *PaymentPageRequestBodyOut `json:"-" url:"-"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+}
+
+func (p *PayLinkDataMultipleBills) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetIdempotencyKey sets the IdempotencyKey field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetIdempotencyKey(idempotencyKey *IdempotencyKey) {
+	p.IdempotencyKey = idempotencyKey
+	p.require(payLinkDataMultipleBillsFieldIdempotencyKey)
+}
+
+// SetEntryPoint sets the EntryPoint field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetEntryPoint(entryPoint Entry) {
+	p.EntryPoint = entryPoint
+	p.require(payLinkDataMultipleBillsFieldEntryPoint)
+}
+
+// SetBillIds sets the BillIds field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetBillIds(billIds []*int) {
+	p.BillIds = billIds
+	p.require(payLinkDataMultipleBillsFieldBillIds)
+}
+
+// SetMail2 sets the Mail2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetMail2(mail2 *string) {
+	p.Mail2 = mail2
+	p.require(payLinkDataMultipleBillsFieldMail2)
+}
+
+// SetAmountFixed sets the AmountFixed field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetAmountFixed(amountFixed *bool) {
+	p.AmountFixed = amountFixed
+	p.require(payLinkDataMultipleBillsFieldAmountFixed)
+}
+
+// SetExpirationDate sets the ExpirationDate field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PayLinkDataMultipleBills) SetExpirationDate(expirationDate *string) {
+	p.ExpirationDate = expirationDate
+	p.require(payLinkDataMultipleBillsFieldExpirationDate)
+}
+
+func (p *PayLinkDataMultipleBills) UnmarshalJSON(data []byte) error {
+	body := new(PaymentPageRequestBodyOut)
+	if err := json.Unmarshal(data, &body); err != nil {
+		return err
+	}
+	p.Body = body
+	return nil
+}
+
+func (p *PayLinkDataMultipleBills) MarshalJSON() ([]byte, error) {
 	return json.Marshal(p.Body)
 }
 
@@ -325,7 +464,9 @@ var (
 type PatchOutPaymentLinkRequest struct {
 	// Updated payment link page configuration.
 	BillPageData *PaymentPageRequestBodyOut `json:"billPageData,omitempty" url:"-"`
-	// New expiration date for the payment link. Must be a future date. If null and the link is expired, uses the default expiration from settings. Updating the expiration date reactivates an expired payment link to Active status.
+	// New expiration date for the payment link, in `YYYY-MM-DD` format. It must be after today (UTC), or the request fails with `Expiration date must be in the future.` The link expires at the start of that day, so a vendor can use it through the day before.
+	//
+	// Sending a new date for an expired link reactivates it to `Active`. Reactivation fails if the bill already has another active payment link. If you leave this field out, the expiration date doesn't change.
 	ExpirationDate *string `json:"expirationDate,omitempty" url:"-"`
 	// Updated status for the payment link.
 	Status *PaymentLinkStatus `json:"status,omitempty" url:"-"`

@@ -2797,6 +2797,7 @@ type ListPayoutSubscriptionsRequest struct {
 	// - `orgName` (ne, eq, ct, nct, nin, in)
 	// - `parentOrgId` (ne, eq, nin, in)
 	// - `subscriptionId` (eq, ne)
+	// - `billId` (eq, ne)
 	// - `orderDescription` (ct, nct)
 	// - `cycles` (eq, ne, gt, ge, lt, le)
 	// - `leftcycles` (eq, ne, gt, ge, lt, le)
@@ -2925,6 +2926,7 @@ type ListPayoutSubscriptionsOrgRequest struct {
 	// - `orgName` (ne, eq, ct, nct, nin, in)
 	// - `parentOrgId` (ne, eq, nin, in)
 	// - `subscriptionId` (eq, ne)
+	// - `billId` (eq, ne)
 	// - `orderDescription` (ct, nct)
 	// - `cycles` (eq, ne, gt, ge, lt, le)
 	// - `leftcycles` (eq, ne, gt, ge, lt, le)
@@ -5501,13 +5503,14 @@ type AssociatedVendor struct {
 	LocationCode *LocationCode `json:"LocationCode,omitempty" url:"LocationCode,omitempty"`
 	Issue1099    *Issue1099    `json:"Issue1099,omitempty" url:"Issue1099,omitempty"`
 	// Array of objects describing the vendor's contacts.
-	Contacts         []*Contacts          `json:"Contacts,omitempty" url:"Contacts,omitempty"`
-	BillingData      *BillingDataResponse `json:"BillingData,omitempty" url:"BillingData,omitempty"`
-	PaymentMethod    *string              `json:"PaymentMethod,omitempty" url:"PaymentMethod,omitempty"`
-	VendorStatus     *Vendorstatus        `json:"VendorStatus,omitempty" url:"VendorStatus,omitempty"`
-	VendorId         *int                 `json:"VendorId,omitempty" url:"VendorId,omitempty"`
-	EnrollmentStatus *EnrollmentStatus    `json:"EnrollmentStatus,omitempty" url:"EnrollmentStatus,omitempty"`
-	Summary          *VendorSummary       `json:"Summary,omitempty" url:"Summary,omitempty"`
+	Contacts    []*Contacts          `json:"Contacts,omitempty" url:"Contacts,omitempty"`
+	BillingData *BillingDataResponse `json:"BillingData,omitempty" url:"BillingData,omitempty"`
+	// The vendor's preferred payment method. It doesn't decide how a payout is sent, which comes from `paymentMethod.method` in the payout request. It's separate from the vendor's default stored method.
+	PaymentMethod    *string           `json:"PaymentMethod,omitempty" url:"PaymentMethod,omitempty"`
+	VendorStatus     *Vendorstatus     `json:"VendorStatus,omitempty" url:"VendorStatus,omitempty"`
+	VendorId         *int              `json:"VendorId,omitempty" url:"VendorId,omitempty"`
+	EnrollmentStatus *EnrollmentStatus `json:"EnrollmentStatus,omitempty" url:"EnrollmentStatus,omitempty"`
+	Summary          *VendorSummary    `json:"Summary,omitempty" url:"Summary,omitempty"`
 	// The paypoint's legal name.
 	PaypointLegalname *Legalname `json:"PaypointLegalname,omitempty" url:"PaypointLegalname,omitempty"`
 	// The paypoint's DBA name.
@@ -15188,7 +15191,7 @@ type QueryPayoutTransactionRecordsItem struct {
 	CardToken     *string `json:"CardToken,omitempty" url:"CardToken,omitempty"`
 	// Paper check number related to payout transaction.
 	CheckNumber *string `json:"CheckNumber,omitempty" url:"CheckNumber,omitempty"`
-	// Object referencing paper check image.
+	// Object referencing the paper check image. `furl` is a Payabli-hosted link to the image. Downloading it requires an authenticated request from a caller with access to the payout's paypoint. You can also retrieve the image with [Get payout check image](/developers/api-reference/moneyout/get-payout-check-image) using `filename`.
 	CheckData   *FileContent                                  `json:"CheckData,omitempty" url:"CheckData,omitempty"`
 	PaymentData *QueryPayoutTransactionRecordsItemPaymentData `json:"PaymentData,omitempty" url:"PaymentData,omitempty"`
 	// Bills associated with this transaction.

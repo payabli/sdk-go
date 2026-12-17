@@ -314,7 +314,8 @@ type AddressAddtlNullable = string
 // The address.
 type AddressNullable = string
 
-// The role an address plays for a business.
+// The role of an address. A business's legal address has the type
+// `legal`. A location's own addresses use the other types.
 type AddressType string
 
 const (
@@ -619,6 +620,7 @@ type Authcode = string
 // - `{ method: "check" }` - Check payment method
 // - `{ method: "ach", achHolder: "...", achRouting: "...", achAccount: "...", achAccountType: "..." }` - ACH payment method with bank details
 // - `{ method: "ach", storedMethodId: "..." }` - ACH payment method using stored method ID
+// - `{ method: "ach" }` - ACH payment method using the vendor's existing ACH details
 // - `{ method: "wire", achHolder: "...", achRouting: "...", achAccount: "...", achAccountType: "..." }` - Wire transfer payment method (US only, irrevocable)
 // - `{ method: "rtp", achHolder: "...", achRouting: "...", achAccount: "...", achAccountType: "..." }` - Real-Time Payments method (US only, irrevocable)
 var (
@@ -637,17 +639,17 @@ var (
 type AuthorizePaymentMethod struct {
 	// Payment method type - "managed", "vcard", "check", "ach", "wire", or "rtp"
 	Method string `json:"method" url:"method"`
-	// Account holder name for ACH payments. Required when method is "ach" and not using `storedMethodId`.
+	// Account holder name for ACH payments. Required when you send a new bank account instead of `storedMethodId`. To pay an account the vendor already has, leave out the bank details. See `storedMethodId`.
 	AchHolder *string `json:"achHolder,omitempty" url:"achHolder,omitempty"`
-	// Bank routing number for ACH payments. Required when method is "ach" and not using `storedMethodId`.
+	// Bank routing number for ACH payments. Required when you send a new bank account instead of `storedMethodId`. To pay an account the vendor already has, leave out the bank details. See `storedMethodId`.
 	AchRouting *string `json:"achRouting,omitempty" url:"achRouting,omitempty"`
-	// Bank account number for ACH payments. Required when method is "ach" and not using `storedMethodId`.
+	// Bank account number for ACH payments. Required when you send a new bank account instead of `storedMethodId`. To pay an account the vendor already has, leave out the bank details. See `storedMethodId`.
 	AchAccount *string `json:"achAccount,omitempty" url:"achAccount,omitempty"`
-	// Account type for ACH payments ("checking" or "savings"). Required when method is "ach" and not using `storedMethodId`.
+	// Account type for ACH payments ("checking" or "savings"). Required when you send a new bank account instead of `storedMethodId`. To pay an account the vendor already has, leave out the bank details. See `storedMethodId`.
 	AchAccountType *string        `json:"achAccountType,omitempty" url:"achAccountType,omitempty"`
 	AchCode        *AchSecCode    `json:"achCode,omitempty" url:"achCode,omitempty"`
 	AchHolderType  *AchHolderType `json:"achHolderType,omitempty" url:"achHolderType,omitempty"`
-	// ID of the stored ACH payment method. Only applicable when method is `ach`. Use this to reference a previously saved ACH method instead of providing bank details directly.
+	// ID of the stored ACH payment method. Only applicable when method is `ach`. Use this to pay a specific saved ACH method instead of providing bank details directly. If you leave out both `storedMethodId` and bank details, Payabli uses the vendor's existing ACH details: bank details still in the vendor's `billingData`, then the vendor's default stored method, then the ACH method stored last. The payout fails with `3731` only when the vendor has no ACH method.
 	StoredMethodId        *string                `json:"storedMethodId,omitempty" url:"storedMethodId,omitempty"`
 	Initiator             *Initiator             `json:"initiator,omitempty" url:"initiator,omitempty"`
 	StoredMethodUsageType *StoredMethodUsageType `json:"storedMethodUsageType,omitempty" url:"storedMethodUsageType,omitempty"`
@@ -1051,6 +1053,68 @@ type AvsResponse = string
 // Text code describing the result for address validation (applies only for
 // card transactions).
 type AvsResponseText = string
+
+type BadRequestErrorBody struct {
+	SessionInitResponse      *SessionInitResponse
+	SessionValidationProblem *SessionValidationProblem
+
+	typ string
+}
+
+func (b *BadRequestErrorBody) GetSessionInitResponse() *SessionInitResponse {
+	if b == nil {
+		return nil
+	}
+	return b.SessionInitResponse
+}
+
+func (b *BadRequestErrorBody) GetSessionValidationProblem() *SessionValidationProblem {
+	if b == nil {
+		return nil
+	}
+	return b.SessionValidationProblem
+}
+
+func (b *BadRequestErrorBody) UnmarshalJSON(data []byte) error {
+	valueSessionInitResponse := new(SessionInitResponse)
+	if err := json.Unmarshal(data, &valueSessionInitResponse); err == nil {
+		b.typ = "SessionInitResponse"
+		b.SessionInitResponse = valueSessionInitResponse
+		return nil
+	}
+	valueSessionValidationProblem := new(SessionValidationProblem)
+	if err := json.Unmarshal(data, &valueSessionValidationProblem); err == nil {
+		b.typ = "SessionValidationProblem"
+		b.SessionValidationProblem = valueSessionValidationProblem
+		return nil
+	}
+	return fmt.Errorf("%s cannot be deserialized as a %T", data, b)
+}
+
+func (b BadRequestErrorBody) MarshalJSON() ([]byte, error) {
+	if b.typ == "SessionInitResponse" || b.SessionInitResponse != nil {
+		return json.Marshal(b.SessionInitResponse)
+	}
+	if b.typ == "SessionValidationProblem" || b.SessionValidationProblem != nil {
+		return json.Marshal(b.SessionValidationProblem)
+	}
+	return nil, fmt.Errorf("type %T does not include a non-empty union type", b)
+}
+
+type BadRequestErrorBodyVisitor interface {
+	VisitSessionInitResponse(*SessionInitResponse) error
+	VisitSessionValidationProblem(*SessionValidationProblem) error
+}
+
+func (b *BadRequestErrorBody) Accept(visitor BadRequestErrorBodyVisitor) error {
+	if b.typ == "SessionInitResponse" || b.SessionInitResponse != nil {
+		return visitor.VisitSessionInitResponse(b.SessionInitResponse)
+	}
+	if b.typ == "SessionValidationProblem" || b.SessionValidationProblem != nil {
+		return visitor.VisitSessionValidationProblem(b.SessionValidationProblem)
+	}
+	return fmt.Errorf("type %T does not include a non-empty union type", b)
+}
 
 // Business address. This must be a physical address, not a P.O. box.
 type Baddress1 = string
@@ -3777,245 +3841,6 @@ type Bstate = string
 // A summary of what the business sells in terms of goods or services.
 type Bsummary = string
 
-// An address sent when creating a business. `country` is required.
-var (
-	businessAddressCreateFieldCountry          = big.NewInt(1 << 0)
-	businessAddressCreateFieldType             = big.NewInt(1 << 1)
-	businessAddressCreateFieldLocation         = big.NewInt(1 << 2)
-	businessAddressCreateFieldAddressLine1     = big.NewInt(1 << 3)
-	businessAddressCreateFieldAddressLine2     = big.NewInt(1 << 4)
-	businessAddressCreateFieldCityLocality     = big.NewInt(1 << 5)
-	businessAddressCreateFieldStateProvince    = big.NewInt(1 << 6)
-	businessAddressCreateFieldPostalCode       = big.NewInt(1 << 7)
-	businessAddressCreateFieldFloor            = big.NewInt(1 << 8)
-	businessAddressCreateFieldSuiteApartNumber = big.NewInt(1 << 9)
-)
-
-type BusinessAddressCreate struct {
-	// The two-character ISO country code.
-	Country string `json:"country" url:"country"`
-	// The address role.
-	Type *AddressType `json:"type,omitempty" url:"type,omitempty"`
-	// The physical use of the address. Defaults to `other`.
-	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
-	// The first line of the street address.
-	AddressLine1 *string `json:"addressLine1,omitempty" url:"addressLine1,omitempty"`
-	// The second line of the street address.
-	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
-	// The city or locality.
-	CityLocality *string `json:"cityLocality,omitempty" url:"cityLocality,omitempty"`
-	// The state or province.
-	StateProvince *string `json:"stateProvince,omitempty" url:"stateProvince,omitempty"`
-	// The postal or ZIP code.
-	PostalCode *string `json:"postalCode,omitempty" url:"postalCode,omitempty"`
-	// The floor, if applicable.
-	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
-	// The suite or apartment number, if applicable.
-	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
-
-	// Private bitmask of fields set to an explicit value and therefore not to be omitted
-	explicitFields *big.Int `json:"-" url:"-"`
-
-	extraProperties map[string]interface{}
-	rawJSON         json.RawMessage
-}
-
-func (b *BusinessAddressCreate) GetCountry() string {
-	if b == nil {
-		return ""
-	}
-	return b.Country
-}
-
-func (b *BusinessAddressCreate) GetType() *AddressType {
-	if b == nil {
-		return nil
-	}
-	return b.Type
-}
-
-func (b *BusinessAddressCreate) GetLocation() *BusinessAddressLocation {
-	if b == nil {
-		return nil
-	}
-	return b.Location
-}
-
-func (b *BusinessAddressCreate) GetAddressLine1() *string {
-	if b == nil {
-		return nil
-	}
-	return b.AddressLine1
-}
-
-func (b *BusinessAddressCreate) GetAddressLine2() *string {
-	if b == nil {
-		return nil
-	}
-	return b.AddressLine2
-}
-
-func (b *BusinessAddressCreate) GetCityLocality() *string {
-	if b == nil {
-		return nil
-	}
-	return b.CityLocality
-}
-
-func (b *BusinessAddressCreate) GetStateProvince() *string {
-	if b == nil {
-		return nil
-	}
-	return b.StateProvince
-}
-
-func (b *BusinessAddressCreate) GetPostalCode() *string {
-	if b == nil {
-		return nil
-	}
-	return b.PostalCode
-}
-
-func (b *BusinessAddressCreate) GetFloor() *string {
-	if b == nil {
-		return nil
-	}
-	return b.Floor
-}
-
-func (b *BusinessAddressCreate) GetSuiteApartNumber() *string {
-	if b == nil {
-		return nil
-	}
-	return b.SuiteApartNumber
-}
-
-func (b *BusinessAddressCreate) GetExtraProperties() map[string]interface{} {
-	if b == nil {
-		return nil
-	}
-	return b.extraProperties
-}
-
-func (b *BusinessAddressCreate) require(field *big.Int) {
-	if b.explicitFields == nil {
-		b.explicitFields = big.NewInt(0)
-	}
-	b.explicitFields.Or(b.explicitFields, field)
-}
-
-// SetCountry sets the Country field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetCountry(country string) {
-	b.Country = country
-	b.require(businessAddressCreateFieldCountry)
-}
-
-// SetType sets the Type field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetType(type_ *AddressType) {
-	b.Type = type_
-	b.require(businessAddressCreateFieldType)
-}
-
-// SetLocation sets the Location field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetLocation(location *BusinessAddressLocation) {
-	b.Location = location
-	b.require(businessAddressCreateFieldLocation)
-}
-
-// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetAddressLine1(addressLine1 *string) {
-	b.AddressLine1 = addressLine1
-	b.require(businessAddressCreateFieldAddressLine1)
-}
-
-// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetAddressLine2(addressLine2 *string) {
-	b.AddressLine2 = addressLine2
-	b.require(businessAddressCreateFieldAddressLine2)
-}
-
-// SetCityLocality sets the CityLocality field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetCityLocality(cityLocality *string) {
-	b.CityLocality = cityLocality
-	b.require(businessAddressCreateFieldCityLocality)
-}
-
-// SetStateProvince sets the StateProvince field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetStateProvince(stateProvince *string) {
-	b.StateProvince = stateProvince
-	b.require(businessAddressCreateFieldStateProvince)
-}
-
-// SetPostalCode sets the PostalCode field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetPostalCode(postalCode *string) {
-	b.PostalCode = postalCode
-	b.require(businessAddressCreateFieldPostalCode)
-}
-
-// SetFloor sets the Floor field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetFloor(floor *string) {
-	b.Floor = floor
-	b.require(businessAddressCreateFieldFloor)
-}
-
-// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
-// this prevents an empty or null value for this field from being omitted during serialization.
-func (b *BusinessAddressCreate) SetSuiteApartNumber(suiteApartNumber *string) {
-	b.SuiteApartNumber = suiteApartNumber
-	b.require(businessAddressCreateFieldSuiteApartNumber)
-}
-
-func (b *BusinessAddressCreate) UnmarshalJSON(data []byte) error {
-	type unmarshaler BusinessAddressCreate
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	*b = BusinessAddressCreate(value)
-	extraProperties, err := internal.ExtractExtraProperties(data, *b)
-	if err != nil {
-		return err
-	}
-	b.extraProperties = extraProperties
-	b.rawJSON = json.RawMessage(data)
-	return nil
-}
-
-func (b *BusinessAddressCreate) MarshalJSON() ([]byte, error) {
-	type embed BusinessAddressCreate
-	var marshaler = struct {
-		embed
-	}{
-		embed: embed(*b),
-	}
-	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
-	return json.Marshal(explicitMarshaler)
-}
-
-func (b *BusinessAddressCreate) String() string {
-	if b == nil {
-		return "<nil>"
-	}
-	if len(b.rawJSON) > 0 {
-		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
-			return value
-		}
-	}
-	if value, err := internal.StringifyJSON(b); err == nil {
-		return value
-	}
-	return fmt.Sprintf("%#v", b)
-}
-
 // The physical use of an address.
 type BusinessAddressLocation string
 
@@ -4046,6 +3871,262 @@ func NewBusinessAddressLocationFromString(s string) (BusinessAddressLocation, er
 
 func (b BusinessAddressLocation) Ptr() *BusinessAddressLocation {
 	return &b
+}
+
+// An address as Payabli returns it.
+var (
+	businessAddressResponseFieldBusinessAddressReference = big.NewInt(1 << 0)
+	businessAddressResponseFieldType                     = big.NewInt(1 << 1)
+	businessAddressResponseFieldLocation                 = big.NewInt(1 << 2)
+	businessAddressResponseFieldAddressLine1             = big.NewInt(1 << 3)
+	businessAddressResponseFieldAddressLine2             = big.NewInt(1 << 4)
+	businessAddressResponseFieldCityLocality             = big.NewInt(1 << 5)
+	businessAddressResponseFieldStateProvince            = big.NewInt(1 << 6)
+	businessAddressResponseFieldPostalCode               = big.NewInt(1 << 7)
+	businessAddressResponseFieldCountry                  = big.NewInt(1 << 8)
+	businessAddressResponseFieldFloor                    = big.NewInt(1 << 9)
+	businessAddressResponseFieldSuiteApartNumber         = big.NewInt(1 << 10)
+)
+
+type BusinessAddressResponse struct {
+	// The reference of the business's address. `null` on a location's own address.
+	BusinessAddressReference *string `json:"businessAddressReference,omitempty" url:"businessAddressReference,omitempty"`
+	// The address role.
+	Type *AddressType `json:"type,omitempty" url:"type,omitempty"`
+	// The physical use of the address.
+	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
+	// The first line of the street address.
+	AddressLine1 *string `json:"addressLine1,omitempty" url:"addressLine1,omitempty"`
+	// The second line of the street address.
+	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
+	// The city or locality.
+	CityLocality *string `json:"cityLocality,omitempty" url:"cityLocality,omitempty"`
+	// The state or province.
+	StateProvince *string `json:"stateProvince,omitempty" url:"stateProvince,omitempty"`
+	// The postal or ZIP code.
+	PostalCode *string `json:"postalCode,omitempty" url:"postalCode,omitempty"`
+	// The two-character ISO country code.
+	Country *string `json:"country,omitempty" url:"country,omitempty"`
+	// The floor, if applicable.
+	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
+	// The suite or apartment number, if applicable.
+	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (b *BusinessAddressResponse) GetBusinessAddressReference() *string {
+	if b == nil {
+		return nil
+	}
+	return b.BusinessAddressReference
+}
+
+func (b *BusinessAddressResponse) GetType() *AddressType {
+	if b == nil {
+		return nil
+	}
+	return b.Type
+}
+
+func (b *BusinessAddressResponse) GetLocation() *BusinessAddressLocation {
+	if b == nil {
+		return nil
+	}
+	return b.Location
+}
+
+func (b *BusinessAddressResponse) GetAddressLine1() *string {
+	if b == nil {
+		return nil
+	}
+	return b.AddressLine1
+}
+
+func (b *BusinessAddressResponse) GetAddressLine2() *string {
+	if b == nil {
+		return nil
+	}
+	return b.AddressLine2
+}
+
+func (b *BusinessAddressResponse) GetCityLocality() *string {
+	if b == nil {
+		return nil
+	}
+	return b.CityLocality
+}
+
+func (b *BusinessAddressResponse) GetStateProvince() *string {
+	if b == nil {
+		return nil
+	}
+	return b.StateProvince
+}
+
+func (b *BusinessAddressResponse) GetPostalCode() *string {
+	if b == nil {
+		return nil
+	}
+	return b.PostalCode
+}
+
+func (b *BusinessAddressResponse) GetCountry() *string {
+	if b == nil {
+		return nil
+	}
+	return b.Country
+}
+
+func (b *BusinessAddressResponse) GetFloor() *string {
+	if b == nil {
+		return nil
+	}
+	return b.Floor
+}
+
+func (b *BusinessAddressResponse) GetSuiteApartNumber() *string {
+	if b == nil {
+		return nil
+	}
+	return b.SuiteApartNumber
+}
+
+func (b *BusinessAddressResponse) GetExtraProperties() map[string]interface{} {
+	if b == nil {
+		return nil
+	}
+	return b.extraProperties
+}
+
+func (b *BusinessAddressResponse) require(field *big.Int) {
+	if b.explicitFields == nil {
+		b.explicitFields = big.NewInt(0)
+	}
+	b.explicitFields.Or(b.explicitFields, field)
+}
+
+// SetBusinessAddressReference sets the BusinessAddressReference field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetBusinessAddressReference(businessAddressReference *string) {
+	b.BusinessAddressReference = businessAddressReference
+	b.require(businessAddressResponseFieldBusinessAddressReference)
+}
+
+// SetType sets the Type field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetType(type_ *AddressType) {
+	b.Type = type_
+	b.require(businessAddressResponseFieldType)
+}
+
+// SetLocation sets the Location field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetLocation(location *BusinessAddressLocation) {
+	b.Location = location
+	b.require(businessAddressResponseFieldLocation)
+}
+
+// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetAddressLine1(addressLine1 *string) {
+	b.AddressLine1 = addressLine1
+	b.require(businessAddressResponseFieldAddressLine1)
+}
+
+// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetAddressLine2(addressLine2 *string) {
+	b.AddressLine2 = addressLine2
+	b.require(businessAddressResponseFieldAddressLine2)
+}
+
+// SetCityLocality sets the CityLocality field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetCityLocality(cityLocality *string) {
+	b.CityLocality = cityLocality
+	b.require(businessAddressResponseFieldCityLocality)
+}
+
+// SetStateProvince sets the StateProvince field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetStateProvince(stateProvince *string) {
+	b.StateProvince = stateProvince
+	b.require(businessAddressResponseFieldStateProvince)
+}
+
+// SetPostalCode sets the PostalCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetPostalCode(postalCode *string) {
+	b.PostalCode = postalCode
+	b.require(businessAddressResponseFieldPostalCode)
+}
+
+// SetCountry sets the Country field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetCountry(country *string) {
+	b.Country = country
+	b.require(businessAddressResponseFieldCountry)
+}
+
+// SetFloor sets the Floor field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetFloor(floor *string) {
+	b.Floor = floor
+	b.require(businessAddressResponseFieldFloor)
+}
+
+// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (b *BusinessAddressResponse) SetSuiteApartNumber(suiteApartNumber *string) {
+	b.SuiteApartNumber = suiteApartNumber
+	b.require(businessAddressResponseFieldSuiteApartNumber)
+}
+
+func (b *BusinessAddressResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler BusinessAddressResponse
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*b = BusinessAddressResponse(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *b)
+	if err != nil {
+		return err
+	}
+	b.extraProperties = extraProperties
+	b.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (b *BusinessAddressResponse) MarshalJSON() ([]byte, error) {
+	type embed BusinessAddressResponse
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*b),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, b.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (b *BusinessAddressResponse) String() string {
+	if b == nil {
+		return "<nil>"
+	}
+	if len(b.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(b.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(b); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", b)
 }
 
 // A bank account or card attached to a business.
@@ -5139,7 +5220,7 @@ var (
 	createBusinessRequestFieldPhone                   = big.NewInt(1 << 13)
 	createBusinessRequestFieldEmails                  = big.NewInt(1 << 14)
 	createBusinessRequestFieldOperatingSeasons        = big.NewInt(1 << 15)
-	createBusinessRequestFieldAddressDetails          = big.NewInt(1 << 16)
+	createBusinessRequestFieldLegalAddress            = big.NewInt(1 << 16)
 	createBusinessRequestFieldPaymentMethods          = big.NewInt(1 << 17)
 	createBusinessRequestFieldCustomData              = big.NewInt(1 << 18)
 	createBusinessRequestFieldIsForeignOwned          = big.NewInt(1 << 19)
@@ -5186,8 +5267,10 @@ type CreateBusinessRequest struct {
 	Emails []string `json:"emails,omitempty" url:"emails,omitempty"`
 	// The seasons the business operates in. Values are case-insensitive on input and returned capitalized.
 	OperatingSeasons []CreateBusinessRequestOperatingSeasonsItem `json:"operatingSeasons,omitempty" url:"operatingSeasons,omitempty"`
-	// The business's addresses.
-	AddressDetails []*BusinessAddressCreate `json:"addressDetails,omitempty" url:"addressDetails,omitempty"`
+	// The business's legal address. A request that sends `addressDetails`
+	// instead returns `400`. An explicit `"addressDetails": null` is
+	// accepted.
+	LegalAddress *LegalAddress `json:"legalAddress,omitempty" url:"legalAddress,omitempty"`
 	// The bank accounts and cards attached to the business.
 	PaymentMethods []*BusinessPaymentMethod `json:"paymentMethods,omitempty" url:"paymentMethods,omitempty"`
 	// Arbitrary key-value data you attach to the business. Payabli
@@ -5330,11 +5413,11 @@ func (c *CreateBusinessRequest) GetOperatingSeasons() []CreateBusinessRequestOpe
 	return c.OperatingSeasons
 }
 
-func (c *CreateBusinessRequest) GetAddressDetails() []*BusinessAddressCreate {
+func (c *CreateBusinessRequest) GetLegalAddress() *LegalAddress {
 	if c == nil {
 		return nil
 	}
-	return c.AddressDetails
+	return c.LegalAddress
 }
 
 func (c *CreateBusinessRequest) GetPaymentMethods() []*BusinessPaymentMethod {
@@ -5540,11 +5623,11 @@ func (c *CreateBusinessRequest) SetOperatingSeasons(operatingSeasons []CreateBus
 	c.require(createBusinessRequestFieldOperatingSeasons)
 }
 
-// SetAddressDetails sets the AddressDetails field and marks it as non-optional;
+// SetLegalAddress sets the LegalAddress field and marks it as non-optional;
 // this prevents an empty or null value for this field from being omitted during serialization.
-func (c *CreateBusinessRequest) SetAddressDetails(addressDetails []*BusinessAddressCreate) {
-	c.AddressDetails = addressDetails
-	c.require(createBusinessRequestFieldAddressDetails)
+func (c *CreateBusinessRequest) SetLegalAddress(legalAddress *LegalAddress) {
+	c.LegalAddress = legalAddress
+	c.require(createBusinessRequestFieldLegalAddress)
 }
 
 // SetPaymentMethods sets the PaymentMethods field and marks it as non-optional;
@@ -9803,6 +9886,234 @@ type Language = string
 
 // Timestamp of when record was last updated, in UTC.
 type LastModified = time.Time
+
+// The business's legal address. A business has one address, its legal
+// address, so this object has no `type`. When you send it,
+// `addressLine1`, `cityLocality`, `stateProvince`, `postalCode`, and
+// `country` are required. The card processor registers the business at
+// this address. A location's own addresses, such as its physical or
+// mailing address, belong to its paypoint. See
+// [Replace a paypoint's addresses](/developers/api-reference/paypoints/replace-paypoint-addresses).
+var (
+	legalAddressFieldLocation         = big.NewInt(1 << 0)
+	legalAddressFieldAddressLine1     = big.NewInt(1 << 1)
+	legalAddressFieldAddressLine2     = big.NewInt(1 << 2)
+	legalAddressFieldCityLocality     = big.NewInt(1 << 3)
+	legalAddressFieldStateProvince    = big.NewInt(1 << 4)
+	legalAddressFieldPostalCode       = big.NewInt(1 << 5)
+	legalAddressFieldCountry          = big.NewInt(1 << 6)
+	legalAddressFieldFloor            = big.NewInt(1 << 7)
+	legalAddressFieldSuiteApartNumber = big.NewInt(1 << 8)
+)
+
+type LegalAddress struct {
+	// The physical use of the address.
+	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
+	// The first line of the street address.
+	AddressLine1 string `json:"addressLine1" url:"addressLine1"`
+	// The second line of the street address.
+	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
+	// The city or locality.
+	CityLocality string `json:"cityLocality" url:"cityLocality"`
+	// The state or province.
+	StateProvince string `json:"stateProvince" url:"stateProvince"`
+	// The postal or ZIP code.
+	PostalCode string `json:"postalCode" url:"postalCode"`
+	// The two-character ISO country code, such as `US`.
+	Country string `json:"country" url:"country"`
+	// The floor, if applicable.
+	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
+	// The suite or apartment number, if applicable.
+	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (l *LegalAddress) GetLocation() *BusinessAddressLocation {
+	if l == nil {
+		return nil
+	}
+	return l.Location
+}
+
+func (l *LegalAddress) GetAddressLine1() string {
+	if l == nil {
+		return ""
+	}
+	return l.AddressLine1
+}
+
+func (l *LegalAddress) GetAddressLine2() *string {
+	if l == nil {
+		return nil
+	}
+	return l.AddressLine2
+}
+
+func (l *LegalAddress) GetCityLocality() string {
+	if l == nil {
+		return ""
+	}
+	return l.CityLocality
+}
+
+func (l *LegalAddress) GetStateProvince() string {
+	if l == nil {
+		return ""
+	}
+	return l.StateProvince
+}
+
+func (l *LegalAddress) GetPostalCode() string {
+	if l == nil {
+		return ""
+	}
+	return l.PostalCode
+}
+
+func (l *LegalAddress) GetCountry() string {
+	if l == nil {
+		return ""
+	}
+	return l.Country
+}
+
+func (l *LegalAddress) GetFloor() *string {
+	if l == nil {
+		return nil
+	}
+	return l.Floor
+}
+
+func (l *LegalAddress) GetSuiteApartNumber() *string {
+	if l == nil {
+		return nil
+	}
+	return l.SuiteApartNumber
+}
+
+func (l *LegalAddress) GetExtraProperties() map[string]interface{} {
+	if l == nil {
+		return nil
+	}
+	return l.extraProperties
+}
+
+func (l *LegalAddress) require(field *big.Int) {
+	if l.explicitFields == nil {
+		l.explicitFields = big.NewInt(0)
+	}
+	l.explicitFields.Or(l.explicitFields, field)
+}
+
+// SetLocation sets the Location field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetLocation(location *BusinessAddressLocation) {
+	l.Location = location
+	l.require(legalAddressFieldLocation)
+}
+
+// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetAddressLine1(addressLine1 string) {
+	l.AddressLine1 = addressLine1
+	l.require(legalAddressFieldAddressLine1)
+}
+
+// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetAddressLine2(addressLine2 *string) {
+	l.AddressLine2 = addressLine2
+	l.require(legalAddressFieldAddressLine2)
+}
+
+// SetCityLocality sets the CityLocality field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetCityLocality(cityLocality string) {
+	l.CityLocality = cityLocality
+	l.require(legalAddressFieldCityLocality)
+}
+
+// SetStateProvince sets the StateProvince field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetStateProvince(stateProvince string) {
+	l.StateProvince = stateProvince
+	l.require(legalAddressFieldStateProvince)
+}
+
+// SetPostalCode sets the PostalCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetPostalCode(postalCode string) {
+	l.PostalCode = postalCode
+	l.require(legalAddressFieldPostalCode)
+}
+
+// SetCountry sets the Country field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetCountry(country string) {
+	l.Country = country
+	l.require(legalAddressFieldCountry)
+}
+
+// SetFloor sets the Floor field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetFloor(floor *string) {
+	l.Floor = floor
+	l.require(legalAddressFieldFloor)
+}
+
+// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (l *LegalAddress) SetSuiteApartNumber(suiteApartNumber *string) {
+	l.SuiteApartNumber = suiteApartNumber
+	l.require(legalAddressFieldSuiteApartNumber)
+}
+
+func (l *LegalAddress) UnmarshalJSON(data []byte) error {
+	type unmarshaler LegalAddress
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*l = LegalAddress(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *l)
+	if err != nil {
+		return err
+	}
+	l.extraProperties = extraProperties
+	l.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (l *LegalAddress) MarshalJSON() ([]byte, error) {
+	type embed LegalAddress
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*l),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, l.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (l *LegalAddress) String() string {
+	if l == nil {
+		return "<nil>"
+	}
+	if len(l.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(l.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(l); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", l)
+}
 
 // Business legal name.
 type Legalname = string
@@ -17903,6 +18214,315 @@ func (p *PayoutMetrics) String() string {
 // (managed payables) or `ODP` (on-demand payables).
 type PayoutProgram = string
 
+// One of a location's own addresses.
+var (
+	paypointAddressResponseFieldPaypointAddressReference = big.NewInt(1 << 0)
+	paypointAddressResponseFieldBusinessAddressReference = big.NewInt(1 << 1)
+	paypointAddressResponseFieldType                     = big.NewInt(1 << 2)
+	paypointAddressResponseFieldLocation                 = big.NewInt(1 << 3)
+	paypointAddressResponseFieldAddressLine1             = big.NewInt(1 << 4)
+	paypointAddressResponseFieldAddressLine2             = big.NewInt(1 << 5)
+	paypointAddressResponseFieldCityLocality             = big.NewInt(1 << 6)
+	paypointAddressResponseFieldStateProvince            = big.NewInt(1 << 7)
+	paypointAddressResponseFieldPostalCode               = big.NewInt(1 << 8)
+	paypointAddressResponseFieldCountry                  = big.NewInt(1 << 9)
+	paypointAddressResponseFieldFloor                    = big.NewInt(1 << 10)
+	paypointAddressResponseFieldSuiteApartNumber         = big.NewInt(1 << 11)
+)
+
+type PaypointAddressResponse struct {
+	// The reference of the location's own address.
+	PaypointAddressReference *string `json:"paypointAddressReference,omitempty" url:"paypointAddressReference,omitempty"`
+	// Not used on a location's own address. Always `null`.
+	BusinessAddressReference *string `json:"businessAddressReference,omitempty" url:"businessAddressReference,omitempty"`
+	// The address role.
+	Type *PaypointAddressType `json:"type,omitempty" url:"type,omitempty"`
+	// The physical use of the address.
+	Location *BusinessAddressLocation `json:"location,omitempty" url:"location,omitempty"`
+	// The first line of the street address.
+	AddressLine1 *string `json:"addressLine1,omitempty" url:"addressLine1,omitempty"`
+	// The second line of the street address.
+	AddressLine2 *string `json:"addressLine2,omitempty" url:"addressLine2,omitempty"`
+	// The city or locality.
+	CityLocality *string `json:"cityLocality,omitempty" url:"cityLocality,omitempty"`
+	// The state or province.
+	StateProvince *string `json:"stateProvince,omitempty" url:"stateProvince,omitempty"`
+	// The postal or ZIP code.
+	PostalCode *string `json:"postalCode,omitempty" url:"postalCode,omitempty"`
+	// The two-character ISO country code.
+	Country *string `json:"country,omitempty" url:"country,omitempty"`
+	// The floor, if applicable.
+	Floor *string `json:"floor,omitempty" url:"floor,omitempty"`
+	// The suite or apartment number, if applicable.
+	SuiteApartNumber *string `json:"suiteApartNumber,omitempty" url:"suiteApartNumber,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PaypointAddressResponse) GetPaypointAddressReference() *string {
+	if p == nil {
+		return nil
+	}
+	return p.PaypointAddressReference
+}
+
+func (p *PaypointAddressResponse) GetBusinessAddressReference() *string {
+	if p == nil {
+		return nil
+	}
+	return p.BusinessAddressReference
+}
+
+func (p *PaypointAddressResponse) GetType() *PaypointAddressType {
+	if p == nil {
+		return nil
+	}
+	return p.Type
+}
+
+func (p *PaypointAddressResponse) GetLocation() *BusinessAddressLocation {
+	if p == nil {
+		return nil
+	}
+	return p.Location
+}
+
+func (p *PaypointAddressResponse) GetAddressLine1() *string {
+	if p == nil {
+		return nil
+	}
+	return p.AddressLine1
+}
+
+func (p *PaypointAddressResponse) GetAddressLine2() *string {
+	if p == nil {
+		return nil
+	}
+	return p.AddressLine2
+}
+
+func (p *PaypointAddressResponse) GetCityLocality() *string {
+	if p == nil {
+		return nil
+	}
+	return p.CityLocality
+}
+
+func (p *PaypointAddressResponse) GetStateProvince() *string {
+	if p == nil {
+		return nil
+	}
+	return p.StateProvince
+}
+
+func (p *PaypointAddressResponse) GetPostalCode() *string {
+	if p == nil {
+		return nil
+	}
+	return p.PostalCode
+}
+
+func (p *PaypointAddressResponse) GetCountry() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Country
+}
+
+func (p *PaypointAddressResponse) GetFloor() *string {
+	if p == nil {
+		return nil
+	}
+	return p.Floor
+}
+
+func (p *PaypointAddressResponse) GetSuiteApartNumber() *string {
+	if p == nil {
+		return nil
+	}
+	return p.SuiteApartNumber
+}
+
+func (p *PaypointAddressResponse) GetExtraProperties() map[string]interface{} {
+	if p == nil {
+		return nil
+	}
+	return p.extraProperties
+}
+
+func (p *PaypointAddressResponse) require(field *big.Int) {
+	if p.explicitFields == nil {
+		p.explicitFields = big.NewInt(0)
+	}
+	p.explicitFields.Or(p.explicitFields, field)
+}
+
+// SetPaypointAddressReference sets the PaypointAddressReference field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetPaypointAddressReference(paypointAddressReference *string) {
+	p.PaypointAddressReference = paypointAddressReference
+	p.require(paypointAddressResponseFieldPaypointAddressReference)
+}
+
+// SetBusinessAddressReference sets the BusinessAddressReference field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetBusinessAddressReference(businessAddressReference *string) {
+	p.BusinessAddressReference = businessAddressReference
+	p.require(paypointAddressResponseFieldBusinessAddressReference)
+}
+
+// SetType sets the Type field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetType(type_ *PaypointAddressType) {
+	p.Type = type_
+	p.require(paypointAddressResponseFieldType)
+}
+
+// SetLocation sets the Location field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetLocation(location *BusinessAddressLocation) {
+	p.Location = location
+	p.require(paypointAddressResponseFieldLocation)
+}
+
+// SetAddressLine1 sets the AddressLine1 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetAddressLine1(addressLine1 *string) {
+	p.AddressLine1 = addressLine1
+	p.require(paypointAddressResponseFieldAddressLine1)
+}
+
+// SetAddressLine2 sets the AddressLine2 field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetAddressLine2(addressLine2 *string) {
+	p.AddressLine2 = addressLine2
+	p.require(paypointAddressResponseFieldAddressLine2)
+}
+
+// SetCityLocality sets the CityLocality field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetCityLocality(cityLocality *string) {
+	p.CityLocality = cityLocality
+	p.require(paypointAddressResponseFieldCityLocality)
+}
+
+// SetStateProvince sets the StateProvince field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetStateProvince(stateProvince *string) {
+	p.StateProvince = stateProvince
+	p.require(paypointAddressResponseFieldStateProvince)
+}
+
+// SetPostalCode sets the PostalCode field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetPostalCode(postalCode *string) {
+	p.PostalCode = postalCode
+	p.require(paypointAddressResponseFieldPostalCode)
+}
+
+// SetCountry sets the Country field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetCountry(country *string) {
+	p.Country = country
+	p.require(paypointAddressResponseFieldCountry)
+}
+
+// SetFloor sets the Floor field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetFloor(floor *string) {
+	p.Floor = floor
+	p.require(paypointAddressResponseFieldFloor)
+}
+
+// SetSuiteApartNumber sets the SuiteApartNumber field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (p *PaypointAddressResponse) SetSuiteApartNumber(suiteApartNumber *string) {
+	p.SuiteApartNumber = suiteApartNumber
+	p.require(paypointAddressResponseFieldSuiteApartNumber)
+}
+
+func (p *PaypointAddressResponse) UnmarshalJSON(data []byte) error {
+	type unmarshaler PaypointAddressResponse
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PaypointAddressResponse(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PaypointAddressResponse) MarshalJSON() ([]byte, error) {
+	type embed PaypointAddressResponse
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*p),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, p.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (p *PaypointAddressResponse) String() string {
+	if p == nil {
+		return "<nil>"
+	}
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
+}
+
+// The role of a location's own address. `physical` is the address where
+// the location operates, its doing business as (DBA) address. When a
+// location doesn't have a `mailing` address, Payabli uses its location
+// address as the mailing address. A location can't have a `legal`
+// address, because the legal address belongs to the business.
+type PaypointAddressType string
+
+const (
+	PaypointAddressTypePhysical   PaypointAddressType = "physical"
+	PaypointAddressTypeBilling    PaypointAddressType = "billing"
+	PaypointAddressTypeMailing    PaypointAddressType = "mailing"
+	PaypointAddressTypeShipping   PaypointAddressType = "shipping"
+	PaypointAddressTypeRemittance PaypointAddressType = "remittance"
+)
+
+func NewPaypointAddressTypeFromString(s string) (PaypointAddressType, error) {
+	switch s {
+	case "physical":
+		return PaypointAddressTypePhysical, nil
+	case "billing":
+		return PaypointAddressTypeBilling, nil
+	case "mailing":
+		return PaypointAddressTypeMailing, nil
+	case "shipping":
+		return PaypointAddressTypeShipping, nil
+	case "remittance":
+		return PaypointAddressTypeRemittance, nil
+	}
+	var t PaypointAddressType
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (p PaypointAddressType) Ptr() *PaypointAddressType {
+	return &p
+}
+
 // Standard boarding response envelope wrapping a created paypoint.
 var (
 	paypointCreatedEnvelopeFieldSuccess = big.NewInt(1 << 0)
@@ -23245,6 +23865,316 @@ func (s *Services) String() string {
 	return fmt.Sprintf("%#v", s)
 }
 
+// Problem details for a request that failed authentication or authorization, following RFC 7807.
+var (
+	sessionProblemDetailsFieldType     = big.NewInt(1 << 0)
+	sessionProblemDetailsFieldTitle    = big.NewInt(1 << 1)
+	sessionProblemDetailsFieldStatus   = big.NewInt(1 << 2)
+	sessionProblemDetailsFieldDetail   = big.NewInt(1 << 3)
+	sessionProblemDetailsFieldInstance = big.NewInt(1 << 4)
+)
+
+type SessionProblemDetails struct {
+	// A URI identifying the problem type.
+	Type *string `json:"type,omitempty" url:"type,omitempty"`
+	// A short, human-readable summary of the problem.
+	Title *string `json:"title,omitempty" url:"title,omitempty"`
+	// The HTTP status code.
+	Status *int `json:"status,omitempty" url:"status,omitempty"`
+	// A human-readable explanation specific to this occurrence of the problem.
+	Detail *string `json:"detail,omitempty" url:"detail,omitempty"`
+	// A URI identifying the specific occurrence of the problem.
+	Instance *string `json:"instance,omitempty" url:"instance,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (s *SessionProblemDetails) GetType() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Type
+}
+
+func (s *SessionProblemDetails) GetTitle() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Title
+}
+
+func (s *SessionProblemDetails) GetStatus() *int {
+	if s == nil {
+		return nil
+	}
+	return s.Status
+}
+
+func (s *SessionProblemDetails) GetDetail() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Detail
+}
+
+func (s *SessionProblemDetails) GetInstance() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Instance
+}
+
+func (s *SessionProblemDetails) GetExtraProperties() map[string]interface{} {
+	if s == nil {
+		return nil
+	}
+	return s.extraProperties
+}
+
+func (s *SessionProblemDetails) require(field *big.Int) {
+	if s.explicitFields == nil {
+		s.explicitFields = big.NewInt(0)
+	}
+	s.explicitFields.Or(s.explicitFields, field)
+}
+
+// SetType sets the Type field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionProblemDetails) SetType(type_ *string) {
+	s.Type = type_
+	s.require(sessionProblemDetailsFieldType)
+}
+
+// SetTitle sets the Title field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionProblemDetails) SetTitle(title *string) {
+	s.Title = title
+	s.require(sessionProblemDetailsFieldTitle)
+}
+
+// SetStatus sets the Status field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionProblemDetails) SetStatus(status *int) {
+	s.Status = status
+	s.require(sessionProblemDetailsFieldStatus)
+}
+
+// SetDetail sets the Detail field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionProblemDetails) SetDetail(detail *string) {
+	s.Detail = detail
+	s.require(sessionProblemDetailsFieldDetail)
+}
+
+// SetInstance sets the Instance field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionProblemDetails) SetInstance(instance *string) {
+	s.Instance = instance
+	s.require(sessionProblemDetailsFieldInstance)
+}
+
+func (s *SessionProblemDetails) UnmarshalJSON(data []byte) error {
+	type unmarshaler SessionProblemDetails
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*s = SessionProblemDetails(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *s)
+	if err != nil {
+		return err
+	}
+	s.extraProperties = extraProperties
+	s.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (s *SessionProblemDetails) MarshalJSON() ([]byte, error) {
+	type embed SessionProblemDetails
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*s),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, s.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (s *SessionProblemDetails) String() string {
+	if s == nil {
+		return "<nil>"
+	}
+	if len(s.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(s); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", s)
+}
+
+// Problem details for a request body that couldn't be read, such as one
+// with an unknown field or a value of the wrong type. Follows RFC 9110.
+var (
+	sessionValidationProblemFieldType    = big.NewInt(1 << 0)
+	sessionValidationProblemFieldTitle   = big.NewInt(1 << 1)
+	sessionValidationProblemFieldStatus  = big.NewInt(1 << 2)
+	sessionValidationProblemFieldErrors  = big.NewInt(1 << 3)
+	sessionValidationProblemFieldTraceId = big.NewInt(1 << 4)
+)
+
+type SessionValidationProblem struct {
+	// A URI identifying the problem type.
+	Type *string `json:"type,omitempty" url:"type,omitempty"`
+	// A short, human-readable summary of the problem.
+	Title *string `json:"title,omitempty" url:"title,omitempty"`
+	// The HTTP status code.
+	Status *int `json:"status,omitempty" url:"status,omitempty"`
+	// The validation errors, keyed by the path of the field that caused
+	// them. Each value lists the messages for that field.
+	Errors map[string][]string `json:"errors,omitempty" url:"errors,omitempty"`
+	// An identifier for the request, for troubleshooting.
+	TraceId *string `json:"traceId,omitempty" url:"traceId,omitempty"`
+
+	// Private bitmask of fields set to an explicit value and therefore not to be omitted
+	explicitFields *big.Int `json:"-" url:"-"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (s *SessionValidationProblem) GetType() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Type
+}
+
+func (s *SessionValidationProblem) GetTitle() *string {
+	if s == nil {
+		return nil
+	}
+	return s.Title
+}
+
+func (s *SessionValidationProblem) GetStatus() *int {
+	if s == nil {
+		return nil
+	}
+	return s.Status
+}
+
+func (s *SessionValidationProblem) GetErrors() map[string][]string {
+	if s == nil {
+		return nil
+	}
+	return s.Errors
+}
+
+func (s *SessionValidationProblem) GetTraceId() *string {
+	if s == nil {
+		return nil
+	}
+	return s.TraceId
+}
+
+func (s *SessionValidationProblem) GetExtraProperties() map[string]interface{} {
+	if s == nil {
+		return nil
+	}
+	return s.extraProperties
+}
+
+func (s *SessionValidationProblem) require(field *big.Int) {
+	if s.explicitFields == nil {
+		s.explicitFields = big.NewInt(0)
+	}
+	s.explicitFields.Or(s.explicitFields, field)
+}
+
+// SetType sets the Type field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionValidationProblem) SetType(type_ *string) {
+	s.Type = type_
+	s.require(sessionValidationProblemFieldType)
+}
+
+// SetTitle sets the Title field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionValidationProblem) SetTitle(title *string) {
+	s.Title = title
+	s.require(sessionValidationProblemFieldTitle)
+}
+
+// SetStatus sets the Status field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionValidationProblem) SetStatus(status *int) {
+	s.Status = status
+	s.require(sessionValidationProblemFieldStatus)
+}
+
+// SetErrors sets the Errors field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionValidationProblem) SetErrors(errors map[string][]string) {
+	s.Errors = errors
+	s.require(sessionValidationProblemFieldErrors)
+}
+
+// SetTraceId sets the TraceId field and marks it as non-optional;
+// this prevents an empty or null value for this field from being omitted during serialization.
+func (s *SessionValidationProblem) SetTraceId(traceId *string) {
+	s.TraceId = traceId
+	s.require(sessionValidationProblemFieldTraceId)
+}
+
+func (s *SessionValidationProblem) UnmarshalJSON(data []byte) error {
+	type unmarshaler SessionValidationProblem
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*s = SessionValidationProblem(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *s)
+	if err != nil {
+		return err
+	}
+	s.extraProperties = extraProperties
+	s.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (s *SessionValidationProblem) MarshalJSON() ([]byte, error) {
+	type embed SessionValidationProblem
+	var marshaler = struct {
+		embed
+	}{
+		embed: embed(*s),
+	}
+	explicitMarshaler := internal.HandleExplicitFields(marshaler, s.explicitFields)
+	return json.Marshal(explicitMarshaler)
+}
+
+func (s *SessionValidationProblem) String() string {
+	if s == nil {
+		return "<nil>"
+	}
+	if len(s.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(s); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", s)
+}
+
 var (
 	settingElementFieldEnabled    = big.NewInt(1 << 0)
 	settingElementFieldFields     = big.NewInt(1 << 1)
@@ -27205,12 +28135,16 @@ type ValueTemplates = string
 // number. Can't be blank.
 type VendorNumber = string
 
-// The vendor's preferred payment method. Can be one of:
+// The vendor's preferred payment method. It doesn't decide how a payout
+// is sent, which comes from `paymentMethod.method` in the payout request.
+// It's separate from the vendor's default stored method. Can be one of:
 //
 // - `managed` — Managed payment method
 // - `vcard` — Virtual card payment method
 // - `check` — Check payment method
 // - `ach` — ACH payment method
+// - `rtp` — Real-Time Payments (RTP) payment method
+// - `wire` — Wire transfer payment method
 type VendorPaymentMethodString = string
 
 // The vendor's vendor portal access.
@@ -27545,12 +28479,13 @@ type VendorQueryRecord struct {
 	Summary           *VendorSummary    `json:"Summary,omitempty" url:"Summary,omitempty"`
 	PaypointLegalname Legalname         `json:"PaypointLegalname" url:"PaypointLegalname"`
 	// The paypoint's ID. This is different from the entryname.
-	PaypointId            *int64              `json:"PaypointId,omitempty" url:"PaypointId,omitempty"`
-	PaypointDbaname       Dbaname             `json:"PaypointDbaname" url:"PaypointDbaname"`
-	PaypointEntryname     Entrypointfield     `json:"PaypointEntryname" url:"PaypointEntryname"`
-	ParentOrgName         OrgParentName       `json:"ParentOrgName" url:"ParentOrgName"`
-	ParentOrgId           OrgParentId         `json:"ParentOrgId" url:"ParentOrgId"`
-	CreatedDate           CreatedAt           `json:"CreatedDate" url:"CreatedDate"`
+	PaypointId        *int64          `json:"PaypointId,omitempty" url:"PaypointId,omitempty"`
+	PaypointDbaname   Dbaname         `json:"PaypointDbaname" url:"PaypointDbaname"`
+	PaypointEntryname Entrypointfield `json:"PaypointEntryname" url:"PaypointEntryname"`
+	ParentOrgName     OrgParentName   `json:"ParentOrgName" url:"ParentOrgName"`
+	ParentOrgId       OrgParentId     `json:"ParentOrgId" url:"ParentOrgId"`
+	CreatedDate       CreatedAt       `json:"CreatedDate" url:"CreatedDate"`
+	// Date and time the vendor record was last updated. This includes enrichment runs that write data to the vendor, which set `LastUpdated` to the same time as `EnrichedAt`. Enrichment runs with `applyEnrichmentData` set to `false` don't change it.
 	LastUpdated           LastModified        `json:"LastUpdated" url:"LastUpdated"`
 	RemitAddress1         *Remitaddress1      `json:"remitAddress1,omitempty" url:"remitAddress1,omitempty"`
 	RemitAddress2         *Remitaddress2      `json:"remitAddress2,omitempty" url:"remitAddress2,omitempty"`

@@ -263,7 +263,17 @@ func (u *UpdateCardRequestBody) MarshalJSON() ([]byte, error) {
 	return json.Marshal(explicitMarshaler)
 }
 
-// The status to set on the card. Not all transitions are valid: `Active` can change to `Inactive`, `Cancelled`, or `Expired`. `Inactive` can change to `Active`. `Expired` can change to `Active` (renews the card). `Cancelled` is terminal and can't be changed.
+// The status to set on the card. Not all transitions are valid.
+//
+// For a single-use virtual card, `Active` can change to `Inactive`, `Cancelled`, or `Expired`.
+// `Inactive` can change to `Active`. `Expired` can change to `Active` (renews the card).
+//
+// For a ghost card, `Inactive` pauses an active card. Use `Active` to unpause a card that was
+// paused with this endpoint, if its expiration date hasn't passed. `Cancelled` cancels an active or
+// paused card, and the vendor can then get a new ghost card. A ghost card can't be set to
+// `Expired`.
+//
+// `Cancelled` is terminal and can't be changed.
 type CardStatus string
 
 const (

@@ -47,6 +47,7 @@ import (
 	paypoints "github.com/payabli/sdk-go/paypoints"
 	people "github.com/payabli/sdk-go/people"
 	query "github.com/payabli/sdk-go/query"
+	session "github.com/payabli/sdk-go/session"
 	statistic "github.com/payabli/sdk-go/statistic"
 	subscription "github.com/payabli/sdk-go/subscription"
 	taptopay "github.com/payabli/sdk-go/taptopay"
@@ -64,6 +65,7 @@ type Client struct {
 	CheckCapture        *checkcapture.Client
 	MoneyIn             *moneyin.Client
 	Token               *token.Client
+	Session             *session.Client
 	Subscription        *subscription.Client
 	Invoice             *invoice.Client
 	PaymentLink         *paymentlink.Client
@@ -152,6 +154,7 @@ func NewClient(opts ...option.RequestOption) *Client {
 		CheckCapture:        checkcapture.NewClient(options),
 		MoneyIn:             moneyin.NewClient(options),
 		Token:               token.NewClient(options),
+		Session:             session.NewClient(options),
 		Subscription:        subscription.NewClient(options),
 		Invoice:             invoice.NewClient(options),
 		PaymentLink:         paymentlink.NewClient(options),
